@@ -69,7 +69,7 @@ async function addArchiveStatus(found: Facts[], now: Date): Promise<void> {
   const states = await fetchRepoStates(repos, now);
   for (const facts of suspects) {
     const state = facts.repo && states.get(facts.repo);
-    if (state) facts.archive = state === 'gone' ? 'no-repository' : state;
+    if (state) facts.archive = state;
   }
 }
 

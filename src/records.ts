@@ -31,7 +31,7 @@ export const records: Records = {
     use: ['date-fns', 'dayjs', 'luxon'],
     note: {
       text: 'Its maintainers call it a legacy project in maintenance mode.',
-      url: 'https://momentjs.com/docs/#/-project-status/',
+      url: 'https://momentjs.com/docs/',
     },
   },
   'moment-timezone': { use: ['luxon', 'dayjs'] },

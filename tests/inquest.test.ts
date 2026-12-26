@@ -95,10 +95,10 @@ describe('holdInquest', () => {
     expect(callsTo('api.github.com')).toEqual([]);
   });
 
-  it('says when there is no GitHub repository, or it is gone', async () => {
+  it('tells a missing repository from one GitHub cannot find', async () => {
     on('/packages/', () => versions('2020-01-01T00:00:00Z'));
     on('/packages/gone/versions', () => source('https://github.com/o/gone'));
-    expect(await inquire('gone', 'none')).toMatchObject([{ archive: 'no-repository' }, { archive: 'no-repository' }]);
+    expect(await inquire('gone', 'none')).toMatchObject([{ archive: 'gone' }, { archive: 'no-repository' }]);
   });
 
   it('sends unknown names to deps.dev and the npm registry only', async () => {

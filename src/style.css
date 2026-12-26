@@ -1,0 +1,549 @@
+:root {
+  --paper: #dde2da;
+  --stone: #eff1ec;
+  --ink: #1d2833;
+  --faded: #4c5963;
+  --madder: #7a2b3b;
+  --moss: #3f5c3b;
+  --serif: 'IM Fell English', Georgia, serif;
+  --sans: 'Alegreya Sans', 'Gill Sans', system-ui, sans-serif;
+  --page: min(100% - 2.5rem, 78rem);
+  --gap: 1.75rem;
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1.125rem/1.45 var(--sans);
+  scroll-behavior: smooth;
+}
+
+body,
+h1,
+h2,
+h3,
+p,
+ul,
+dl,
+dd {
+  margin: 0;
+}
+
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--serif);
+  font-weight: 400;
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: 2.25rem;
+  line-height: 1.15;
+}
+
+a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--madder);
+  outline-offset: 3px;
+}
+
+[hidden] {
+  display: none;
+}
+
+/* The yard: one large blank stone waiting for its inscription */
+
+.yard {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 36rem) minmax(0, 1fr);
+  align-items: end;
+  padding: 2rem 1.25rem 0;
+  overflow: hidden;
+}
+
+.yard::after,
+.grave::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  height: 26px;
+  background: url('./grass.svg') repeat-x left bottom;
+}
+
+.yard::after {
+  inset-inline: 0;
+}
+
+.yard-tree {
+  align-self: end;
+  justify-self: end;
+  width: min(100%, 25rem);
+  margin-right: -1.5rem;
+  padding-bottom: 13px;
+}
+
+.willow {
+  display: block;
+  width: 100%;
+  fill: none;
+  stroke: var(--ink);
+  stroke-linecap: round;
+}
+
+.willow .strands {
+  stroke-width: 0.6;
+}
+
+.willow .limbs,
+.willow .bark {
+  stroke-width: 1.3;
+}
+
+.slab {
+  grid-column: 2;
+  position: relative;
+  padding-bottom: 13px;
+}
+
+.stone-cap {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  margin-bottom: -1px;
+}
+
+.stone-cap path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.stone-cap .outline {
+  fill: var(--stone);
+  stroke-width: 2;
+  stroke-linecap: butt;
+}
+
+.stone-cap .solid {
+  fill: var(--ink);
+  stroke: none;
+}
+
+.slab-body,
+.stone-body {
+  background: var(--stone);
+  border-inline: 2px solid var(--ink);
+  /* Centres the border on the edge of the cap above it. */
+  margin-inline: -1px;
+}
+
+.slab-body {
+  padding: 0.25rem clamp(1.25rem, 6vw, 3.5rem) 2.5rem;
+}
+
+h1 {
+  font-size: clamp(2.6rem, 11.5vw, 4.5rem);
+  line-height: 1;
+  text-align: center;
+}
+
+.lead {
+  max-width: 26rem;
+  margin: 0.75rem auto 1.75rem;
+  font-size: 1.3rem;
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
+}
+
+label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-weight: 700;
+}
+
+textarea {
+  display: block;
+  width: 100%;
+  padding: 0.8rem 1rem;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  background: #fff;
+  color: var(--ink);
+  font: 1rem/1.45 ui-monospace, Consolas, 'Liberation Mono', monospace;
+  resize: vertical;
+}
+
+textarea::placeholder {
+  color: var(--faded);
+  opacity: 1;
+}
+
+.problem:not(:empty) {
+  margin-top: 0.6rem;
+  color: var(--madder);
+  font-weight: 700;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  align-items: center;
+  margin-top: 1rem;
+}
+
+.button {
+  padding: 0.6rem 1.25rem 0.7rem;
+  border: 2px solid var(--ink);
+  background: var(--ink);
+  color: var(--stone);
+  font: 700 1.125rem/1.2 var(--sans);
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--stone);
+  color: var(--ink);
+}
+
+.button:disabled {
+  background: var(--faded);
+  border-color: var(--faded);
+  color: var(--stone);
+  cursor: default;
+}
+
+.link-button {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 400 1.125rem/1.2 var(--sans);
+  text-decoration: underline 1px;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}
+
+.fine {
+  margin-top: 1rem;
+  color: var(--faded);
+  font-size: 1rem;
+}
+
+/* Results */
+
+main {
+  width: var(--page);
+  margin-inline: auto;
+}
+
+.progress:not(:empty) {
+  padding: 2.5rem 0;
+  font: 1.5rem/1.3 var(--serif);
+}
+
+#results {
+  padding-top: 3.5rem;
+}
+
+#summary {
+  scroll-margin-top: 1.5rem;
+  outline: none;
+}
+
+.skipped:not(:empty) {
+  max-width: 70ch;
+  margin-top: 0.75rem;
+  color: var(--faded);
+  overflow-wrap: anywhere;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  align-items: center;
+  justify-content: space-between;
+  margin: 1.5rem 0 3rem;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+}
+
+.filter {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--ink);
+  font: 400 1.2rem/1.2 var(--sans);
+  cursor: pointer;
+}
+
+.filter span {
+  color: var(--faded);
+  font-variant-numeric: tabular-nums;
+}
+
+.filter:hover:enabled {
+  border-bottom-color: var(--faded);
+}
+
+.filter[aria-pressed='true'] {
+  border-bottom-color: var(--ink);
+  font-weight: 700;
+}
+
+.filter:disabled {
+  color: var(--faded);
+  cursor: default;
+}
+
+/* Stones share one ground line per row */
+
+.graves {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr));
+  gap: 3.5rem var(--gap);
+  align-items: end;
+}
+
+.grave {
+  position: relative;
+  min-width: 0;
+  padding-bottom: 13px;
+}
+
+.grave::after {
+  inset-inline: calc(var(--gap) / -2);
+}
+
+/* Hides whatever is below ground */
+.plot {
+  clip-path: inset(-3rem -1rem 0 -1rem);
+}
+
+.stone-body {
+  padding: 0.5rem 1.4rem 2.25rem;
+  text-align: center;
+}
+
+.stone-body h3 {
+  font-size: 1.9rem;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.stone-body h3 a {
+  text-decoration-color: transparent;
+}
+
+.stone-body h3 a:hover {
+  text-decoration-color: currentColor;
+}
+
+.years {
+  margin-top: 0.15rem;
+  color: var(--faded);
+  font: 1.15rem/1.3 var(--serif);
+}
+
+.status {
+  margin-top: 0.9rem;
+  font: 1.5rem/1.2 var(--serif);
+}
+
+.grave-dead .status,
+.grave-dying .status {
+  color: var(--madder);
+}
+
+.grave-alive .status {
+  color: var(--moss);
+}
+
+.cause {
+  margin-top: 0.3rem;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.facts {
+  margin-top: 1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--ink);
+  text-align: left;
+}
+
+.facts div + div {
+  margin-top: 0.5rem;
+}
+
+.facts dt {
+  color: var(--faded);
+  font-size: 1rem;
+  line-height: 1.25;
+}
+
+.facts dd {
+  overflow-wrap: anywhere;
+}
+
+.notes {
+  margin-top: 0.9rem;
+  font-size: 1rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.notes a {
+  white-space: nowrap;
+}
+
+.notes li + li {
+  margin-top: 0.5rem;
+}
+
+.grave-dying .stone {
+  transform: rotate(-1.4deg);
+  transform-origin: 50% 100%;
+}
+
+.grave-dying .stone-body {
+  padding-bottom: 2.75rem;
+  margin-bottom: -0.5rem;
+}
+
+.grave-unmarked .stone-cap .outline {
+  stroke-dasharray: 7 5;
+}
+
+.grave-unmarked .stone-body {
+  border-inline-style: dashed;
+}
+
+/* The one set piece: stones rise when the verdicts arrive */
+
+.rising .stone {
+  animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+
+@keyframes rise {
+  from {
+    translate: 0 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .rising .stone {
+    animation: none;
+  }
+}
+
+/* Rules and footer */
+
+.rules {
+  max-width: 46rem;
+  padding: 5rem 0 3rem;
+}
+
+.rules dl {
+  margin: 1.5rem 0;
+}
+
+.rules dl div {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr;
+  gap: 1rem;
+  padding: 0.6rem 0;
+}
+
+.rules dt {
+  font: 1.5rem/1.1 var(--serif);
+}
+
+footer {
+  width: var(--page);
+  margin-inline: auto;
+  padding: 1.5rem 0 3rem;
+  color: var(--faded);
+}
+
+dialog {
+  width: min(100% - 1.5rem, 52rem);
+  padding: 1.5rem;
+  border: 2px solid var(--ink);
+  background: var(--stone);
+  color: var(--ink);
+}
+
+dialog::backdrop {
+  background: rgb(29 40 51 / 0.6);
+}
+
+dialog canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 1rem;
+  border: 1px solid var(--ink);
+}
+
+@media (max-width: 60rem) {
+  .yard {
+    grid-template-columns: minmax(0, 36rem);
+    justify-content: center;
+  }
+
+  .yard-tree {
+    display: none;
+  }
+
+  .slab {
+    grid-column: 1;
+  }
+}
+
+@media (max-width: 34rem) {
+  .rules dl div {
+    grid-template-columns: 1fr;
+    gap: 0.15rem;
+  }
+}

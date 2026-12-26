@@ -8,10 +8,11 @@ export interface Dependency {
 }
 
 /**
+ * `gone`: GitHub cannot find the repository the package names.
  * `no-repository`: the package names no GitHub repository.
  * `not-needed`: it is deprecated or had a release within a year, so nobody asked GitHub.
  */
-export type ArchiveCheck = 'archived' | 'active' | 'unchecked' | 'no-repository' | 'not-needed';
+export type ArchiveCheck = 'archived' | 'active' | 'gone' | 'unchecked' | 'no-repository' | 'not-needed';
 
 /** What the public sources say about a package. `undefined` means "not known". */
 export interface Facts {

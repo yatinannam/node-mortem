@@ -62,7 +62,7 @@ function causeOf(facts: Facts, verdict: Verdict, now: Date, records: Records): s
         ? `${quietFor} and no known vulnerabilities. It may simply be finished.`
         : `${quietFor}. It may simply be finished.`;
     default:
-      return 'Still releasing.';
+      return 'Released within the last two years.';
   }
 }
 
@@ -77,6 +77,7 @@ function notesOf(facts: Facts, verdict: Verdict, records: Records): Note[] {
   }
   if (record?.note) notes.push({ text: record.note.text, links: [{ text: 'Source', url: record.note.url }] });
   if (verdict.causes.indexOf('archived') > 0) notes.push({ text: 'Its GitHub repository is also archived.' });
+  if (facts.archive === 'gone') notes.push({ text: 'GitHub cannot find the repository it names.' });
   if (latest?.length) {
     const text =
       verdict.causes[0] === 'vulnerable'

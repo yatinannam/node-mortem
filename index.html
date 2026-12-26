@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Node Mortem: which of your npm dependencies are dead?</title>
+    <meta
+      name="description"
+      content="Paste a package.json and see which npm dependencies are dead, dying or just quiet, why, and what to use instead. Free, no login."
+    />
+    <meta name="theme-color" content="#dde2da" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Node Mortem" />
+    <meta property="og:description" content="Which of your npm dependencies are dead, dying or just quiet?" />
+    <meta property="og:url" content="https://yatinannam.github.io/node-mortem/" />
+    <meta property="og:image" content="https://yatinannam.github.io/node-mortem/preview.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <header class="yard">
+      <div class="yard-tree" id="tree"></div>
+      <div class="slab">
+        <div class="slab-cap" id="slab-cap"></div>
+        <div class="slab-body">
+          <h1>Node Mortem</h1>
+          <p class="lead">Find out which of your npm dependencies are dead, dying or just quiet.</p>
+          <form id="form" novalidate>
+            <label for="paste">Paste your package.json</label>
+            <textarea
+              id="paste"
+              rows="7"
+              spellcheck="false"
+              autocomplete="off"
+              autocapitalize="off"
+              aria-describedby="privacy problem"
+              placeholder='{ "dependencies": { "request": "^2.88.0" } }'
+            ></textarea>
+            <p class="problem" id="problem" role="alert"></p>
+            <div class="actions">
+              <button class="button" id="examine" type="submit">Examine dependencies</button>
+              <button class="link-button" id="example" type="button">Use an example</button>
+            </div>
+            <p class="fine" id="privacy">
+              The file stays in your browser. Only package names, versions and their GitHub repositories are looked up,
+              at deps.dev, npm, OSV and GitHub. Remove private package names first if they are secret.
+            </p>
+          </form>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <p class="progress" id="progress" role="status"></p>
+
+      <section id="results" hidden aria-labelledby="summary">
+        <h2 id="summary" tabindex="-1"></h2>
+        <p class="skipped" id="skipped"></p>
+        <div class="toolbar">
+          <div class="filters" id="filters" role="group" aria-label="Show packages by status"></div>
+          <button class="button" id="share" type="button">Make a share image</button>
+        </div>
+        <ul class="graves" id="graves"></ul>
+      </section>
+
+      <section class="rules" aria-labelledby="rules-title">
+        <h2 id="rules-title">How a verdict is reached</h2>
+        <dl>
+          <div>
+            <dt>Dead</dt>
+            <dd>
+              Deprecated on npm, retired by its maintainers, or archived on GitHub with no release for a year.
+            </dd>
+          </div>
+          <div>
+            <dt>Dying</dt>
+            <dd>No release for two years, and the latest version has known vulnerabilities.</dd>
+          </div>
+          <div>
+            <dt>Zombie</dt>
+            <dd>
+              No release for two years, and no known vulnerabilities found. Small packages are often finished, not
+              abandoned, so read this as a prompt to look, not a reason to leave.
+            </dd>
+          </div>
+          <div>
+            <dt>Alive</dt>
+            <dd>Everything else.</dd>
+          </div>
+        </dl>
+        <p>
+          Only the packages named in the file are checked, not the packages those depend on. GitHub answers 60 lookups
+          an hour, so a large file can leave some archive checks undone. The stone says so when that happens.
+        </p>
+      </section>
+    </main>
+
+    <footer>
+      <p>
+        Data from <a href="https://deps.dev">deps.dev</a>, <a href="https://www.npmjs.com">npm</a>,
+        <a href="https://osv.dev">OSV</a> and <a href="https://github.com">GitHub</a>. Replacements are chosen by hand.
+        <a href="https://github.com/yatinannam/node-mortem">Source code</a>
+      </p>
+    </footer>
+
+    <dialog id="share-dialog" aria-labelledby="share-title">
+      <h2 id="share-title">Your share image</h2>
+      <canvas id="share-canvas" width="1200" height="630" role="img"></canvas>
+      <p class="fine">It shows the package names you see here. Nothing has been uploaded.</p>
+      <p class="problem" id="share-problem" role="status"></p>
+      <div class="actions">
+        <button class="button" id="share-download" type="button">Download image</button>
+        <button class="button" id="share-copy" type="button">Copy image</button>
+        <button class="link-button" id="share-close" type="button">Close</button>
+      </div>
+    </dialog>
+  </body>
+</html>
