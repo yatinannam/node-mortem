@@ -7,8 +7,9 @@ result=$1
 report=$2
 title='The replacement list needs attention'
 # Only issues of this job count. Anyone can open one with the same title.
-number=$(gh issue list --app github-actions --state open --limit 200 --json number,title \
-  --jq "map(select(.title == \"$title\"))[0].number // empty")
+# The --app and --author filters of gh find nothing for this bot, so jq compares the author.
+number=$(gh issue list --state open --limit 200 --json number,title,author \
+  --jq "map(select(.title == \"$title\" and .author.login == \"app/github-actions\"))[0].number // empty")
 
 if [ "$result" = success ]; then
   if [ -n "$number" ]; then gh issue close "$number" --comment 'The weekly check passes again.'; fi
