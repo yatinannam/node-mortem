@@ -1,0 +1,59 @@
+# Research
+
+Measured on 2026-12-26 from a script sending a browser `Origin` header.
+
+## APIs
+
+| API | Used for | Browser access | Notes |
+| --- | --- | --- | --- |
+| `api.deps.dev/v3/systems/npm/packages/{pkg}` | Release dates, deprecation and reason | `access-control-allow-origin: *` | 1.7 KB compressed for `request`. Largest of 72 packages: `next`, 725 KB raw. Latest version matched npm for all 4 packages compared |
+| `api.deps.dev/v3/.../versions/{version}` | Repository link | `*` | 451 bytes compressed for `request` |
+| `registry.npmjs.org/{pkg}/latest` | Does this name exist | `*` | 2 KB compressed |
+| `registry.npmjs.org/{pkg}` | Not used | `*` | `request` 307 KB raw, `next` 32 MB, `vite` 39 MB |
+| `api.npmjs.org/downloads/point/last-week/{pkgs}` | Weekly downloads | `*` | Several unscoped names per call. Scoped names in a bulk call return 400, so they go one at a time |
+| `api.osv.dev/v1/querybatch` | Known vulnerabilities | Echoes the origin | Returns advisory ids only, which is all we need |
+| `api.github.com/repos/{owner}/{repo}` | Archived status | `*` | 60 requests per hour per address without a login |
+
+deps.dev does not report archived status directly. Its OpenSSF Scorecard text
+says "project is archived" for some repositories, but the data can be months old
+and many repositories have no scorecard, so it is not used.
+
+GitHub search can check several repositories in one call, but it allows only 10
+calls a minute and our second probe was refused, so it is not used either.
+
+## Trying the proposed rules on real packages
+
+72 well known packages, using release dates, npm deprecation and OSV only:
+
+| Status | Count | Examples |
+| --- | --- | --- |
+| Dead | 11 | `request`, `left-pad`, `node-sass`, `tslint` |
+| Dying | 1 | `faker` |
+| Zombie | 23 | `ms`, `once`, `enzyme`, `recompose` |
+| Alive | 37 | `react`, `express`, `create-react-app` |
+
+What this changed:
+
+- Zombie mixes finished packages (`ms`, `once`) with abandoned ones (`enzyme`,
+  `recompose`). The data cannot separate them, so the wording has to stay neutral.
+- `create-react-app` counted as alive, although the React team deprecated it in
+  February 2025. npm carries no flag for it. The hand-written list therefore also
+  records packages retired by their maintainers, each with a source.
+- Vulnerabilities in an old version say little about the package. `lodash`
+  4.17.15 has 5 known vulnerabilities and the latest version has none.
+
+## Rivals
+
+- [Stack Graveyard](https://www.producthunt.com/products/stack-graveyard):
+  tracks 155 npm packages with risk scores, Pro at $10 a month.
+- [Package.json Health Checker](https://jsonviewer.tools/package-json-health-checker):
+  free, paste a `package.json`, get a health score.
+
+Neither page mentions a cause of death per package or a share image.
+
+## Replacement data
+
+[module-replacements](https://github.com/es-tooling/module-replacements) (MIT) is
+a community dataset. Its preferred list has 486 entries and focuses on lighter
+packages. It lacks `node-sass`, `tslint` and `enzyme`, which matter here. Version
+1 uses a hand-written list. Merging that dataset is an option for later.
