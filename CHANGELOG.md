@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.1 (2026-12-26)
+
+Added
+
+- The footer says who made the page.
+
 ## 1.5.0 (2026-12-26)
 
 Added
