@@ -23,6 +23,8 @@ export interface Facts {
   latest?: string | undefined;
   firstRelease?: string | undefined;
   lastRelease?: string | undefined;
+  /** The last release of every year that had one, oldest first. */
+  releases?: string[] | undefined;
   deprecated: boolean;
   deprecationReason?: string | undefined;
   weeklyDownloads?: number | undefined;

@@ -1,13 +1,17 @@
+import { allowsMalware } from './classify.ts';
 import { breakable, el, externalLink, svg } from './dom.ts';
 import { ago, compact, type Note } from './epitaph.ts';
-import { hand } from './scenery.ts';
+import { hand, posy } from './scenery.ts';
 import { caps, silhouette } from './shapes.ts';
 import { statusNames, years, type Grave } from './summary.ts';
 import type { Option, Source, Status } from './types.ts';
+import { weather } from './weather.ts';
+
+const snowOn = (status: Status): string => (weather === 'snow' ? caps[status].snow : '');
 
 export const capImage = (status: Status): SVGSVGElement => {
   const { height, outline, lines, solid } = caps[status];
-  return svg(`0 0 300 ${height}`, 'stone-cap', { outline, lines, solid });
+  return svg(`0 0 300 ${height}`, 'stone-cap', { outline, lines, solid, snow: snowOn(status) });
 };
 
 /** The long sides of a stone, drawn like the cap so that both meet exactly. */
@@ -20,7 +24,7 @@ export function sides(): SVGSVGElement {
 /** A small whole stone without writing. */
 export function miniature(status: Status): SVGSVGElement {
   const { width, height, path } = silhouette(status);
-  return svg(`0 0 ${width} ${height}`, `miniature miniature-${status}`, { shape: path });
+  return svg(`0 0 ${width} ${height}`, `miniature miniature-${status}`, { shape: path, snow: snowOn(status) });
 }
 
 const npmPage = (name: string): Source => ({ text: name, url: `https://www.npmjs.com/package/${name}` });
@@ -88,6 +92,7 @@ export function renderStone({ facts, verdict, epitaph, use, tip, guide }: Grave,
     details.childElementCount > 0 && details,
     notes.length > 0 && el('ul', { class: 'notes', role: 'list' }, ...notes.map(noteItem)),
   );
-  const plot = el('div', { class: 'soil' }, el('div', { class: 'stone' }, capImage(status), body), status === 'zombie' && hand());
+  const atFoot = status === 'zombie' ? hand() : status === 'alive' && !allowsMalware(facts) && posy();
+  const plot = el('div', { class: 'soil' }, el('div', { class: 'stone' }, capImage(status), body), atFoot);
   return el('article', { class: `grave grave-${status}` }, plot);
 }

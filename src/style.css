@@ -1,4 +1,4 @@
-/* Every colour by day and by night. The first six are also in theme.ts, for the share image. */
+/* Every colour by day and by night. The first seven are also in theme.ts, for the share images. */
 :root {
   --paper: light-dark(#dde2da, #1b2632);
   --stone: light-dark(#eff1ec, #293643);
@@ -6,7 +6,10 @@
   --faded: light-dark(#4c5963, #a3b1b3);
   --madder: light-dark(#7a2b3b, #ec9a96);
   --moss: light-dark(#3f5c3b, #a5c795);
+  --feather: light-dark(#1d2833, #121b25);
   --field: light-dark(#fff, #121b25);
+  --snow: light-dark(#fff, #c3d0d6);
+  --flake: light-dark(#fff, #6d7f8b);
   --hint: light-dark(#66727b, #94a2a7);
   --dashes: light-dark(#8a9797, #74848c);
   --shade: light-dark(rgb(29 40 51 / 0.6), rgb(5 9 14 / 0.65));
@@ -162,6 +165,17 @@ svg path {
   stroke: none;
 }
 
+/* Only there in winter, and only on show while it snows. */
+svg .snow {
+  display: none;
+  fill: var(--snow);
+  stroke-width: 1;
+}
+
+[data-weather='snow'] .snow {
+  display: inline;
+}
+
 .sides {
   position: absolute;
   inset: 0;
@@ -191,11 +205,11 @@ svg path {
   overflow: visible;
 }
 
-.miniature path {
+.miniature .shape {
   fill: var(--stone);
 }
 
-.miniature-dead path {
+.miniature-dead .shape {
   fill: var(--ink);
 }
 
@@ -204,12 +218,12 @@ svg path {
   transform-origin: 50% 100%;
 }
 
-.miniature-dying path {
+.miniature-dying .shape {
   stroke: var(--madder);
   stroke-width: 2;
 }
 
-.miniature-unmarked path {
+.miniature-unmarked .shape {
   stroke-dasharray: 3 3;
 }
 
@@ -227,6 +241,132 @@ svg path {
   font: clamp(1.7rem, 5vw, 3rem) / 1.15 var(--serif);
   text-align: center;
   pointer-events: none;
+}
+
+/* The weather of the season falls behind everything else on the page. */
+
+.weather,
+.mist {
+  display: none;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.weather {
+  position: fixed;
+  inset: 0;
+}
+
+[data-weather] :is(.weather, .mist) {
+  display: block;
+}
+
+main,
+footer {
+  position: relative;
+  z-index: 1;
+}
+
+.weather i {
+  position: absolute;
+  inset: calc(-1 * var(--tile)) -3rem 0;
+}
+
+/* Three depths. Each one falls by exactly one tile, so nobody sees it start again. */
+[data-weather='snow'] .weather i {
+  --tile: 260px;
+  --size: 2.4px;
+  background-image:
+    radial-gradient(circle at 12% 18%, var(--flake) 0 var(--size), transparent calc(var(--size) + 0.7px)),
+    radial-gradient(circle at 71% 9%, var(--flake) 0 calc(var(--size) * 0.7), transparent calc(var(--size) * 0.7 + 0.7px)),
+    radial-gradient(circle at 44% 47%, var(--flake) 0 var(--size), transparent calc(var(--size) + 0.7px)),
+    radial-gradient(circle at 88% 63%, var(--flake) 0 calc(var(--size) * 0.8), transparent calc(var(--size) * 0.8 + 0.7px)),
+    radial-gradient(circle at 23% 84%, var(--flake) 0 calc(var(--size) * 0.7), transparent calc(var(--size) * 0.7 + 0.7px));
+  background-size: var(--tile) var(--tile);
+  animation: fall 11s linear infinite;
+}
+
+[data-weather='snow'] .weather i:nth-child(2) {
+  --tile: 190px;
+  --size: 1.6px;
+  animation-duration: 13s;
+}
+
+[data-weather='snow'] .weather i:nth-child(3) {
+  --tile: 340px;
+  --size: 3.4px;
+  animation-duration: 10s;
+}
+
+@keyframes fall {
+  25% {
+    transform: translate(0.9rem, calc(var(--tile) * 0.25));
+  }
+
+  75% {
+    transform: translate(-0.9rem, calc(var(--tile) * 0.75));
+  }
+
+  100% {
+    transform: translate(0, var(--tile));
+  }
+}
+
+/* Below the ground of the first screen nothing falls. */
+[data-weather] main:has(#intake:not([hidden])) + footer {
+  background: var(--paper);
+  box-shadow: 0 0 0 100vmax var(--paper);
+  clip-path: inset(0 -100vmax -100vmax);
+}
+
+/* Fog in pen strokes. One bank behind everything, one in front of the tree. */
+[data-weather='fog'] .weather i,
+.mist i {
+  inset: auto -900px 0;
+  height: 120px;
+  background: var(--ink);
+  opacity: 0.4;
+  mask: url('./fog.svg') repeat-x left bottom;
+  animation: drift 70s linear infinite;
+}
+
+[data-weather='fog'] .weather i {
+  opacity: 0.22;
+}
+
+[data-weather='fog'] .weather i:nth-child(2) {
+  bottom: 28%;
+  animation-duration: 110s;
+  animation-direction: reverse;
+}
+
+[data-weather='fog'] .weather i:nth-child(3) {
+  bottom: 55%;
+  opacity: 0.14;
+  animation-duration: 150s;
+}
+
+.mist {
+  position: absolute;
+  inset: auto 0 var(--soil);
+  height: 11rem;
+  background: linear-gradient(to top, var(--paper) 5%, color-mix(in srgb, var(--paper) 75%, transparent) 45%, transparent);
+}
+
+.mist i {
+  position: absolute;
+}
+
+.mist i + i {
+  bottom: 40px;
+  animation-duration: 95s;
+  animation-direction: reverse;
+}
+
+@keyframes drift {
+  to {
+    transform: translateX(900px);
+  }
 }
 
 /* First screen: one large blank stone waiting for its inscription */
@@ -251,6 +391,7 @@ main {
   content: '';
   position: absolute;
   inset: auto 0 0;
+  z-index: 2;
   height: var(--soil);
   background: var(--paper);
   pointer-events: none;
@@ -262,7 +403,7 @@ main {
   content: '';
   position: absolute;
   inset: auto 0 0;
-  z-index: 1;
+  z-index: 3;
   height: 26px;
   background: var(--ink);
   mask: url('./grass.svg') repeat-x left bottom;
@@ -377,6 +518,7 @@ footer .switches {
 .slab {
   grid-column: 2;
   position: relative;
+  z-index: 1;
   padding-bottom: var(--soil);
 }
 
@@ -387,6 +529,56 @@ footer .switches {
 
 .slab-body {
   padding: 0 clamp(1.25rem, 6vw, 3.5rem) 1.5rem;
+}
+
+/* Its feet are a little to the right of the crown, where the stone begins to slope. */
+.crow {
+  position: absolute;
+  bottom: 100%;
+  left: 66%;
+  width: clamp(2.75rem, 11.5%, 4.2rem);
+  min-height: 2.75rem;
+  margin: 0 0 -2.2%;
+  padding: 0;
+  border: 0;
+  background: none;
+  translate: -50% 0;
+  rotate: 5deg;
+  cursor: pointer;
+}
+
+.crow-image {
+  display: block;
+  width: 100%;
+  margin-top: auto;
+  overflow: visible;
+}
+
+:is(.crow-image, .flight) .body,
+.flight .wing {
+  fill: var(--feather);
+}
+
+.crow-image .feathers {
+  stroke: var(--stone);
+  stroke-width: 1;
+}
+
+.crow.away {
+  cursor: default;
+}
+
+.crow.away .crow-image {
+  visibility: hidden;
+}
+
+.flight {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9;
+  overflow: visible;
+  pointer-events: none;
 }
 
 #title {
@@ -570,6 +762,8 @@ textarea::placeholder {
 }
 
 .legend {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-column: 3;
   grid-template-columns: repeat(3, minmax(0, 6.25rem));
@@ -730,6 +924,65 @@ textarea::placeholder {
   opacity: 0.45;
 }
 
+/* Looking back. The thumb is a small headstone on its ground line, with a mark for every year. */
+.time {
+  display: flex;
+  gap: 1.25rem;
+  align-items: center;
+  margin: -0.4rem 0 0.6rem;
+}
+
+#play {
+  flex: none;
+  min-width: 6.4rem;
+  text-align: left;
+}
+
+#year-shown {
+  flex: none;
+  min-width: 3.2rem;
+  font: 1.6rem/1 var(--serif);
+  text-align: right;
+}
+
+#year {
+  --thumb: 1.15rem;
+  --line: 2.1rem;
+  flex: 1;
+  min-width: 0;
+  max-width: 34rem;
+  height: 2.75rem;
+  margin: 0;
+  appearance: none;
+  background:
+    linear-gradient(var(--ink) 0 0) 0 var(--line) / 100% 2px no-repeat,
+    repeating-linear-gradient(90deg, var(--faded) 0 1px, transparent 1px calc((100% - 1px) / var(--years, 10))) center
+      calc(var(--line) + 2px) / calc(100% - var(--thumb) + 1px) 6px no-repeat;
+  cursor: pointer;
+}
+
+#year::-webkit-slider-thumb {
+  width: var(--thumb);
+  height: 1.45rem;
+  margin-top: 0;
+  appearance: none;
+  border: 2px solid var(--ink);
+  border-bottom: 0;
+  border-radius: 0.6rem 0.6rem 0 0;
+  background: var(--ink);
+  transform: translateY(calc(var(--line) - 2.1rem));
+}
+
+#year::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--thumb);
+  height: 1.45rem;
+  border: 2px solid var(--ink);
+  border-bottom: 0;
+  border-radius: 0.6rem 0.6rem 0 0;
+  background: var(--ink);
+}
+
 .ground {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 25rem;
@@ -782,12 +1035,78 @@ li > .pit {
   margin-bottom: 2.05rem;
 }
 
+/* In a yard without burials, flowers grow beside the living. */
+.pit :is(.flower, .bird) {
+  position: absolute;
+  bottom: 1px;
+}
+
+.pit .flower {
+  left: calc(50% + 1.45rem);
+  width: 1.35rem;
+}
+
+.pit .flower ~ .flower {
+  left: calc(50% - 2.75rem);
+  scale: -0.85 0.85;
+  transform-origin: 50% 100%;
+}
+
+.flower path {
+  stroke-width: 1.1;
+}
+
+.flower .stem,
+.flower .leaf {
+  stroke: var(--moss);
+}
+
+.flower .petal {
+  stroke: var(--madder);
+}
+
+.flower :is(.leaf, .petal),
+.bird .body {
+  fill: var(--stone);
+}
+
+/* Sits on the low stone, which is 142 high for every 300 of its width. */
+.pit .bird {
+  bottom: calc(3.4rem * 0.46);
+  left: calc(50% - 0.9rem);
+  width: 1.6rem;
+}
+
+.growing :is(.flower, .bird) {
+  animation: grow 0.55s var(--settle) backwards;
+  animation-delay: calc(0.45s + var(--turn) * 0.03s);
+}
+
+.growing .bird {
+  animation-name: land;
+  animation-delay: calc(0.9s + var(--turn) * 0.03s);
+}
+
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+    transform-origin: 50% 100%;
+  }
+}
+
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: translate(-1.2rem, -1.6rem);
+  }
+}
+
 /* Leans, so one corner has to be under the ground. */
 .pit .miniature-dying {
   margin-bottom: -4px;
 }
 
-.pit svg {
+.pit :is(.miniature, .stub) {
   width: 3.4rem;
 }
 
@@ -812,6 +1131,10 @@ li > .pit {
   padding: 0.05rem 0.25rem 0.15rem;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
+}
+
+.unborn .plot-name {
+  color: var(--faded);
 }
 
 .plot[aria-current='true'] .plot-name span {
@@ -840,6 +1163,11 @@ li > .pit {
 /* A rising or leaning stone reaches below the ground. That must not make anything scroll. */
 #detail-stone {
   overflow: clip;
+}
+
+/* Room for what lies on the stone. */
+[data-weather='snow'] .detail #detail-stone {
+  padding-top: 0.6rem;
 }
 
 #detail-content {
@@ -1017,6 +1345,27 @@ pre {
 .hand .skin {
   fill: var(--stone);
   stroke-width: 1.6;
+}
+
+.posy {
+  position: absolute;
+  right: 0.7rem;
+  bottom: -2px;
+  display: flex;
+}
+
+.posy .flower {
+  width: 1.7rem;
+  overflow: visible;
+}
+
+.posy .flower:first-child {
+  width: 2rem;
+  margin-right: -0.35rem;
+}
+
+#share-one {
+  align-self: center;
 }
 
 .grave-unmarked .outline,
@@ -1256,6 +1605,25 @@ dialog canvas {
     grid-column: 1;
   }
 
+  /* The crow needs some sky. */
+  .intake {
+    padding-top: clamp(2.2rem, 7.5vw, 3.6rem);
+  }
+
+  /* Two corners, two switches. The one for the weather is in the footer. */
+  .intake [data-switch='weather'] {
+    display: none;
+  }
+
+  main:has(#intake:not([hidden])) + footer .switches:has([data-switch='weather']:not([hidden])) {
+    display: flex;
+    margin-left: -0.5rem;
+  }
+
+  main:has(#intake:not([hidden])) + footer :is([data-switch='sound'], [data-switch='night']) {
+    display: none;
+  }
+
   /* No room beside the stone. The switches go where its shoulders leave the corners free. */
   .intake .switches {
     inset: 0.25rem 0.25rem auto;
@@ -1324,8 +1692,29 @@ dialog canvas {
     height: 4rem;
   }
 
-  .pit svg {
+  .pit :is(.miniature, .stub) {
     width: 2.9rem;
+  }
+
+  .pit .flower {
+    left: calc(50% + 1.15rem);
+    width: 1.15rem;
+  }
+
+  .pit .flower ~ .flower {
+    left: calc(50% - 2.3rem);
+  }
+
+  .pit .bird {
+    bottom: calc(2.9rem * 0.46);
+  }
+
+  .time {
+    gap: 0.9rem;
+  }
+
+  #play {
+    min-width: 6.2rem;
   }
 
   .rules dl div {
@@ -1335,6 +1724,16 @@ dialog canvas {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* Snow lies on the stones and the fog stands still. Nothing hangs in the air. */
+  [data-weather='snow'] .weather {
+    display: none;
+  }
+
+  [data-weather='fog'] :is(.weather, .mist) i,
+  .growing :is(.flower, .bird) {
+    animation: none;
+  }
+
   dialog,
   dialog[open] {
     transition: none;
@@ -1348,9 +1747,24 @@ dialog canvas {
   }
 
   .stone-cap .outline,
-  .miniature path,
-  .hand .skin {
+  .miniature .shape,
+  .hand .skin,
+  .flower :is(.leaf, .petal),
+  .bird .body,
+  svg .snow {
     fill: Canvas;
+  }
+
+  .weather,
+  .mist {
+    display: none !important;
+  }
+
+  /* Its lines are a background, which would keep the colours of the page. */
+  #year {
+    --ink: CanvasText;
+    --faded: CanvasText;
+    forced-color-adjust: none;
   }
 
   .intake::before,
@@ -1365,16 +1779,22 @@ dialog canvas {
   }
 
   .stone-cap .solid,
-  .miniature-dead path {
+  .miniature-dead .shape,
+  :is(.crow-image, .flight) .body,
+  .flight .wing {
     fill: CanvasText;
   }
 
-  .miniature-dying path {
+  .crow-image .feathers {
+    stroke: Canvas;
+  }
+
+  .miniature-dying .shape {
     stroke: CanvasText;
   }
 
   /* The label is engraved on this one, so it cannot be solid. */
-  .legend .miniature-dead path {
+  .legend .miniature-dead .shape {
     fill: Canvas;
   }
 

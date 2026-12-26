@@ -42,9 +42,15 @@ That is why a zombie is not a corpse.
 - **A to-do list** in Markdown, ready to paste into an issue.
 - **A link for any public repository,** such as
   [`?repo=bower/bower`](https://yatinannam.github.io/node-mortem/?repo=bower/bower).
-- **A share image,** for when the team needs to see it to believe it.
+- **A share image,** for when the team needs to see it to believe it. One for the whole yard,
+  or an obituary for a single stone.
+- **Flowers and birds** when nobody is dead or dying. Good news deserves a picture too.
+- **The years.** Drag the slider, or press play, and watch your dependencies go one by one.
 - **Night,** with stars. It follows your system until you choose.
 - **Sound,** if you ask for it. The bell tolls for the dead. Zombies wave.
+- **Weather.** Snow in winter and fog at Halloween. Too impatient for October? Here is
+  [the fog](https://yatinannam.github.io/node-mortem/?season=fog).
+- **A crow.** Do not press the crow.
 
 When a check could not run, the stone says so. The coroner does not guess.
 
@@ -54,7 +60,8 @@ The pasted file never leaves your browser. Only package names, versions and the 
 of their GitHub repositories are sent, to [deps.dev](https://deps.dev), npm,
 [OSV](https://osv.dev) and GitHub. The page carries a security policy that blocks
 requests to any other host. Archive answers are cached in your browser. There is no
-tracking. The page remembers two things, in your browser only: day or night, and sound on or off. Only a GitHub link shows up in the address bar, never a file.
+tracking. The page remembers your switches, in your browser only: night, sound, snow and fog.
+Only a GitHub link shows up in the address bar, never a file.
 
 One warning: a private package name in the file is still sent to deps.dev and the npm
 registry to see if it exists. If the name itself is a secret, remove it first.
@@ -64,6 +71,8 @@ registry to see if it exists. If the name itself is a secret, remove it first.
 - Only packages named in the file are checked, not their own dependencies.
 - GitHub allows 60 lookups an hour per visitor. Large files can run out.
 - A `package.json` holds version ranges, so the page cannot know what is installed.
+- npm does not record when a package was deprecated. In earlier years, the dead count from
+  the year of their last release.
 
 ## For gravediggers
 

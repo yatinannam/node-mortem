@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bury, chooseStones, headline, inWords, isHealthy, sortGraves, tally, years } from '../src/summary.ts';
+import { bury, chooseStones, headline, inWords, isHealthy, isPeaceful, sortGraves, tally, years } from '../src/summary.ts';
 import type { Facts, PackageRecord, Status } from '../src/types.ts';
 import { facts, now } from './helpers.ts';
 
@@ -91,4 +91,32 @@ it('gives only the dead an end year', () => {
   expect(years(life, 'zombie')).toBe('Since 2011');
   expect(years({ ...life, lastRelease: '2011-05-01T00:00:00Z' }, 'dead')).toBe('2011');
   expect(years({ ...life, firstRelease: undefined }, 'dead')).toBeUndefined();
+});
+
+describe('a yard without burials', () => {
+  it('has someone alive and nobody dead or dying', () => {
+    expect(isPeaceful([grave('alive'), grave('zombie'), grave('unmarked')])).toBe(true);
+    expect(isPeaceful([grave('alive'), grave('dead')])).toBe(false);
+    expect(isPeaceful([grave('alive'), grave('dying')])).toBe(false);
+    expect(isPeaceful([grave('zombie')])).toBe(false);
+    expect(isPeaceful([])).toBe(false);
+  });
+
+  it('is not claimed when a lookup failed or the range allows malware', () => {
+    expect(isPeaceful([grave('alive'), grave('unmarked', { record: 'failed' })])).toBe(false);
+    expect(isPeaceful([grave('alive', { floor: '1.0.0', floorAdvisories: ['MAL-1'] })])).toBe(false);
+  });
+
+  it('shows the best known of the living on its share image', () => {
+    const graves = [
+      grave('zombie', { name: 'z', weeklyDownloads: 1e9 }),
+      ...[3, 1, 5, 2, 4].map((count) => grave('alive', { name: `a${count}`, weeklyDownloads: count })),
+    ];
+    expect(names(chooseStones(sortGraves(graves)))).toEqual(['a5', 'a4', 'a3', 'a2']);
+    // In the yard, one with something to act on comes before the famous ones. Here it does not.
+    const noted = grave('alive', { name: 'noted', weeklyDownloads: 4.5 }, { noted: { use: ['other'] } });
+    expect(names(sortGraves([...graves, noted]))[1]).toBe('noted');
+    expect(names(chooseStones(sortGraves([...graves, noted])))).toEqual(['a5', 'noted', 'a4', 'a3']);
+    expect(names(chooseStones(sortGraves(graves.slice(0, 2))))).toEqual(['a3', 'z']);
+  });
 });

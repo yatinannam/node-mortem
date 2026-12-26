@@ -1,6 +1,6 @@
-// The two choices this page remembers. Other projects share the same address, hence the prefix.
+// The few choices this page remembers. Other projects share the same address, hence the prefix.
 
-type Choice = 'theme' | 'sound';
+type Choice = 'theme' | 'sound' | 'snow' | 'fog';
 
 const key = (choice: Choice) => `node-mortem-${choice}`;
 

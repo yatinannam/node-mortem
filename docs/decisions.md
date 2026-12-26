@@ -94,3 +94,25 @@ Newest last. Each entry says what was decided and why.
     needs a licence. A sound the browser held back is dropped, not played late.
 40. **The borrowed list loads beside the page, not before it.** It is 25 kB compressed. If it
     fails to load, the page says that part of the advice is missing.
+41. **The past is seen with today's knowledge.** The dates of deprecations and archived
+    repositories are not public. Guessing them would put false dates on real packages. The
+    year of the last release is a fact, it is already on the stone, and the page says how it
+    counts.
+42. **Good news needs all checks.** Flowers appear only when every lookup worked. "No burials
+    today" next to a package nobody could look up would be a guess.
+43. **The share image without burials shows the living,** the best known first. Four zombies
+    under that title looked like a joke at the wrong place.
+44. **No image for unmarked stones.** The image with four stones already leaves those names
+    out. A button that puts one on a picture would undo that.
+45. **Weather can be switched off.** It moves for longer than five seconds without being
+    asked, so the accessibility guidelines (WCAG 2.2.2) require a way to stop it.
+46. **The northern calendar.** Snow in December is wrong in the southern half of the world.
+    The page would have to ask where the visitor is, which it does not do. The switch helps
+    there, too.
+47. **`?season=` in the address.** Otherwise nobody could look at the fog before October,
+    including the people who work on it.
+48. **The crow is a button.** It can be reached with the keyboard, keeps the focus while the
+    bird is away, and says what happened. It comes after the form, so it is never in the way.
+49. **No Aceternity UI.** It was considered for this version. Its components need React and
+    Tailwind, and this page has neither. Bringing both in for a few effects means
+    rewriting the page, and the style of the library is not that of an engraving.

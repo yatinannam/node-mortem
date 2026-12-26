@@ -20,6 +20,15 @@ const waitFor = (gate: Promise<void> | undefined, signal: AbortSignal | null | u
   Promise.race([gate, new Promise((_, reject) => signal?.addEventListener('abort', () => reject(signal.reason)))]);
 
 const json = (data: unknown) => new Response(JSON.stringify(data));
+/** Two releases, the last one in the year after the first. */
+const oldHistory = (year: number, deprecated: boolean) => ({
+  versions: [year, year + 1].map((at, i) => ({
+    versionKey: { version: `1.${i}.0` },
+    publishedAt: `${at}-03-01T00:00:00Z`,
+    isDefault: i === 1,
+    isDeprecated: deprecated,
+  })),
+});
 const history = (deprecated: boolean) => ({
   versions: [
     {
@@ -43,6 +52,9 @@ async function answer(input: string | URL | Request, init?: RequestInit): Promis
   }
   if (url.startsWith('https://api.deps.dev/')) {
     if (gate) await waitFor(gate, init?.signal);
+    if (url.includes('unknown')) return new Response('', { status: 404 });
+    const since = /since-(\d+)/.exec(url)?.[1];
+    if (since) return json(oldHistory(Number(since), url.includes('dead')));
     return json(history(/dead|is-odd/.test(url)));
   }
   if (url.startsWith('https://api.osv.dev/')) {
@@ -384,4 +396,108 @@ it('borrows advice for the dead and leaves the living alone', async () => {
   expect(text('#detail h2')).toBe('is-number');
   expect(document.querySelector('#detail .tip')).toBeNull();
   expect(text('#progress')).toBe('');
+});
+
+it('offers an image of one stone, but never of a name that npm does not know', async () => {
+  examine(pack('unknown-one', 'fine'));
+  await settled();
+  const press = (name: string) => [...document.querySelectorAll<HTMLElement>('.plot')].find((plot) => plot.textContent?.includes(name))!.click();
+  press('unknown-one');
+  expect(text('#detail-content h2')).toBe('unknown-one');
+  expect($('#share-one').hidden).toBe(true);
+  press('fine');
+  expect($('#share-one').hidden).toBe(false);
+});
+
+describe('looking back', () => {
+  const slider = () => $<HTMLInputElement>('#year');
+  const go = (year: number) => {
+    slider().value = String(year);
+    slider().dispatchEvent(new Event('input'));
+  };
+  const counts = () => [...document.querySelectorAll('.filter')].map((button) => button.textContent);
+  const thisYear = new Date().getUTCFullYear();
+
+  beforeEach(async () => {
+    examine(pack('dead-since-2012', 'quiet-since-2015', 'fine'));
+    await settled();
+  });
+
+  it('shows the yard of another year, and today again', () => {
+    expect($('#time').hidden).toBe(false);
+    expect([slider().min, slider().max, slider().value]).toEqual(['2012', String(thisYear), String(thisYear)]);
+    go(2012);
+    expect(text('#summary')).toBe('2012: one alive');
+    expect(slider().getAttribute('aria-valuetext')).toBe('2012: One alive');
+    expect(text('#year-shown')).toBe('2012');
+    expect(counts()).toEqual(['All 1', 'Dead 0', 'Dying 0', 'Zombie 0', 'Alive 1']);
+    expect(text('#progress')).toContain('Seen from today');
+    expect(document.querySelectorAll('#plots .flower').length).toBeGreaterThan(0);
+    go(2016);
+    expect(text('#summary')).toBe('2016: one dead and one alive');
+    expect(document.querySelector('#plots .flower')).toBeNull();
+    go(thisYear);
+    expect(text('#summary')).toBe('One dead, one zombie and one alive');
+    expect(counts()).toEqual(['All 3', 'Dead 1', 'Dying 0', 'Zombie 1', 'Alive 1']);
+    expect(text('#progress')).toBe('');
+  });
+
+  it('filters by the year on show, and shows everything again when it changes', () => {
+    go(2016);
+    $('[data-filter="alive"]').click();
+    expect(names()).toEqual(['quiet-since-2015']);
+    go(2018);
+    expect(names()).toHaveLength(3);
+    expect($('[data-filter="all"]').getAttribute('aria-pressed')).toBe('true');
+    $('[data-filter="zombie"]').click();
+    expect(names()).toEqual(['quiet-since-2015']);
+  });
+
+  it('plays from the first year to today, and can be paused', () => {
+    vi.useFakeTimers();
+    try {
+      $('#play').click();
+      expect(slider().value).toBe('2012');
+      expect(text('#play')).toBe('Pause');
+      vi.advanceTimersByTime(1500);
+      $('#play').click();
+      const at = slider().value;
+      expect(Number(at)).toBeGreaterThan(2012);
+      vi.advanceTimersByTime(5000);
+      expect(slider().value).toBe(at);
+      expect(text('#announcer')).toBe(text('#summary'));
+      $('#play').click();
+      expect(slider().value).toBe(at);
+      vi.advanceTimersByTime(20_000);
+      expect(slider().value).toBe(String(thisYear));
+      expect(text('#play')).toBe('Play the years');
+      expect(text('#summary')).toBe('One dead, one zombie and one alive');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('brings the advice back with today', async () => {
+    $('#another').click();
+    $('#plots').replaceChildren();
+    examine(JSON.stringify({ dependencies: { fine: '*', 'quiet-since-2015': '*', local: 'file:../local' } }));
+    await settled();
+    expect(text('#progress')).toContain('local');
+    go(2016);
+    expect(text('#progress')).not.toContain('local');
+    go(thisYear);
+    expect(text('#progress')).toContain('local');
+  });
+
+  it('starts from today with every new file, and stays away without a past', async () => {
+    go(2012);
+    $('#another').click();
+    $('#plots').replaceChildren();
+    examine(pack('fine', 'dead-one'));
+    await settled();
+    expect($('#time').hidden).toBe(true);
+    expect(text('#summary')).toBe('One dead and one alive');
+    $('[data-filter="dead"]').click();
+    expect(names()).toEqual(['dead-one']);
+  });
 });

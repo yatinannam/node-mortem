@@ -24,18 +24,22 @@ modules fetch. `inquest.ts` runs them in order. The page renders the result.
 | `src/api/*.ts` | One file per service |
 | `src/inquest.ts` | `holdInquest(dependencies, now, watcher, cancelled?): Promise<Facts[]>` |
 | `src/summary.ts` | `bury(...)`, counts, order, headline, years, which stones to share |
-| `src/shapes.ts`, `src/scenery.ts` | Line art |
+| `src/shapes.ts`, `src/creatures.ts`, `src/scenery.ts` | Line art: stones, then hand, flowers and birds, then what stands on the page |
 | `src/stone.ts` | `renderStone(...)`: one full headstone, `miniature(status)` |
 | `src/yard.ts` | `Yard`: progress, the small stones, keyboard |
+| `src/past.ts` | `statusIn(year, grave, now)`, `firstYear(graves)` |
+| `src/timeline.ts` | `Timeline`: the slider and its play button |
+| `src/crow.ts` | `Crow`: leaves when pressed, comes back |
+| `src/weather.ts` | `weatherOn(day)`, and whether it is switched on |
 | `src/detail.ts` | `Detail`: the chosen headstone, beside the yard or in a sheet |
 | `src/files.ts` | `takeFiles(take, refuse)`: drop and choose |
 | `src/motion.ts` | Every use of GSAP and Lenis |
 | `src/theme.ts`, `public/theme.js` | Day and night, and the colours of the share image |
 | `src/sound.ts` | `play(name)`: every sound, made with Web Audio |
-| `src/switches.ts`, `src/memory.ts` | The two switches and what the browser remembers |
+| `src/switches.ts`, `src/memory.ts` | The switches and what the browser remembers |
 | `src/sharing.ts` | Buttons that copy, share and download |
 | `src/todo.ts` | `toMarkdown(...)` |
-| `src/share.ts` | `drawShareImage(...)` |
+| `src/share.ts` | `drawShareImage(...)`, `drawStoneImage(...)` |
 | `src/main.ts` | The two screens, history and page wiring |
 | `scripts/check-records.ts` | Checks both lists against live data |
 | `scripts/update-borrowed.ts` | Writes `src/borrowed.json` |
@@ -75,6 +79,14 @@ Version 1.3:
 - [x] 20. Night
 - [x] 21. Sound, off by default
 - [x] 22. The zombie's hand
+
+Version 1.4:
+
+- [x] 23. Flowers and birds for a yard without burials
+- [x] 24. An image for a single headstone
+- [x] 25. The crow
+- [x] 26. The years
+- [x] 27. Snow and fog
 
 ## Inputs most likely to bite
 

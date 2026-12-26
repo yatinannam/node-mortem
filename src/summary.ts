@@ -47,8 +47,18 @@ export const isHealthy = ({ verdict, epitaph: { raise, notes }, use }: Grave): b
 const urgency = ({ facts, verdict: { causes } }: Grave): number =>
   causes.includes('malware') || allowsMalware(facts) ? 2 : causes[0] === 'removed' ? 1 : 0;
 
-export const countOf = (graves: Grave[], status: Status): number =>
-  graves.filter((grave) => grave.verdict.status === status).length;
+/** The status of a package at some time. `undefined`: not published yet. */
+export type StatusOf = (grave: Grave) => Status | undefined;
+export const today: StatusOf = ({ verdict }) => verdict.status;
+
+export const countOf = (graves: Grave[], status: Status, statusOf = today): number =>
+  graves.filter((grave) => statusOf(grave) === status).length;
+
+/** Something lives and nobody is dead or dying. A failed lookup or malware in reach spoils it. */
+export const isPeaceful = (graves: Grave[], statusOf = today): boolean =>
+  countOf(graves, 'alive', statusOf) > 0 &&
+  countOf(graves, 'dead', statusOf) + countOf(graves, 'dying', statusOf) === 0 &&
+  !graves.some(({ facts }) => facts.record === 'failed' || allowsMalware(facts));
 
 /** Malware before all, then the worst status first. Then stones with something to act on, then the best known. */
 export function sortGraves(graves: Grave[]): Grave[] {
@@ -64,10 +74,16 @@ export function sortGraves(graves: Grave[]): Grave[] {
 
 /**
  * Four stones for the share image: the first of each troubled status, then the worst of the rest.
+ * Without burials, the best known of the living.
  * Unmarked packages are left out, because their names may be private.
  */
 export function chooseStones(sorted: Grave[]): Grave[] {
   const known = sorted.filter((grave) => grave.verdict.status !== 'unmarked');
+  if (isPeaceful(sorted)) {
+    const living = known.filter((grave) => grave.verdict.status === 'alive');
+    living.sort((a, b) => (b.facts.weeklyDownloads ?? 0) - (a.facts.weeklyDownloads ?? 0));
+    return [...new Set([...living, ...known])].slice(0, 4);
+  }
   const firsts = (['dead', 'dying', 'zombie'] as Status[]).flatMap(
     (status) => known.find((grave) => grave.verdict.status === status) ?? [],
   );
@@ -90,9 +106,9 @@ export function inWords(count: number): string {
 }
 
 /** "11 dead, 1 dying, 2 zombies and 40 alive". Leaves out empty groups. */
-export function tally(graves: Grave[], write: (count: number) => string = String): string {
+export function tally(graves: Grave[], write: (count: number) => string = String, statusOf = today): string {
   const parts = statuses.flatMap((status) => {
-    const count = countOf(graves, status);
+    const count = countOf(graves, status, statusOf);
     if (!count) return [];
     return [`${write(count)} ${status === 'zombie' && count > 1 ? 'zombies' : statusNames[status].toLowerCase()}`];
   });
@@ -100,8 +116,8 @@ export function tally(graves: Grave[], write: (count: number) => string = String
 }
 
 /** The headline, in words because the old numeral one looks like a letter. */
-export function headline(graves: Grave[]): string {
-  const sentence = tally(graves, inWords);
+export function headline(graves: Grave[], statusOf = today): string {
+  const sentence = tally(graves, inWords, statusOf);
   return sentence.charAt(0).toUpperCase() + sentence.slice(1);
 }
 

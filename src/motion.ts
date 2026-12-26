@@ -91,6 +91,74 @@ export function raiseAll(allLiving: Element[], allDead: Element[]): void {
   if (dead.length) story.from(dead, rise, living.length ? '-=0.2' : 0);
 }
 
+/** Stones that have just been set, in a yard that is already there. */
+export function raiseFew(stones: Element[]): void {
+  if (isStill() || !stones.length) return;
+  const stagger = Math.min(0.03, 0.3 / stones.length);
+  gsap.from(stones, { yPercent: 105, duration: 0.4, ease: 'power3.out', stagger, clearProps: 'transform' });
+}
+
+export interface Flight {
+  stop(): void;
+}
+
+/**
+ * Flies a bird off a perch and out of the window, or from outside back to it. The perch is asked for
+ * all the time, because the page can move below the bird.
+ */
+export function fly(bird: SVGSVGElement, perch: () => DOMRect, way: 'off' | 'home', done: () => void): Flight {
+  const start = perch();
+  if (isStill() || !start.width) {
+    done();
+    return { stop() {} };
+  }
+  // The drawing in the air is a fifth wider than the one at rest, and its body sits further to the right.
+  const size = start.width * 1.2;
+  const edge = way === 'off' ? innerWidth + size - start.left : start.left + size;
+  const flight = { left: 1 };
+  bird.style.width = `${size}px`;
+  document.body.append(bird);
+  const beat = gsap.to(bird.querySelectorAll('.wing'), {
+    scaleY: -0.65,
+    svgOrigin: '0 52',
+    duration: 0.15,
+    repeat: -1,
+    yoyo: true,
+    ease: 'sine.inOut',
+  });
+  const place = () => {
+    const { left, top } = perch();
+    const away = way === 'off' ? 1 - flight.left : flight.left;
+    const direction = way === 'off' ? 1 : -1;
+    const along = away ** 1.4 * edge * direction;
+    // Drops from the perch and climbs again, and the other way round on the way home.
+    const drop = Math.sin(away * Math.PI) * innerHeight * 0.17;
+    const slope = (Math.cos(away * Math.PI) * Math.PI * innerHeight * 0.17) / (1.4 * away ** 0.4 * edge + 1);
+    gsap.set(bird, {
+      x: left - size * 0.21 + along,
+      y: top - size * 0.12 + drop,
+      rotation: direction * Math.max(-24, Math.min(24, (Math.atan(slope) * 180) / Math.PI)),
+    });
+  };
+  place();
+  const stop = () => {
+    beat.kill();
+    trip.kill();
+    bird.remove();
+  };
+  const trip = gsap.to(flight, {
+    left: 0,
+    duration: Math.min(2.6, Math.max(1.1, edge / 420)),
+    ease: way === 'off' ? 'none' : 'sine.out',
+    onUpdate: place,
+    onComplete() {
+      stop();
+      done();
+    },
+  });
+  return { stop };
+}
+
 let lastRise = 0;
 
 /** The chosen headstone comes up. Someone stepping through quickly gets every stone at once instead. */
@@ -100,6 +168,6 @@ export function raiseOne(stone: Element): void {
   lastRise = now;
   if (isStill() || isHurried) return;
   gsap.from(stone, { yPercent: 100, duration: 0.42, ease: 'expo.out', clearProps: 'transform' });
-  const hand = stone.parentElement?.querySelector('.hand');
-  if (hand) gsap.from(hand, { yPercent: 110, delay: 0.55, duration: 0.8, ease: 'back.out(1.8)', clearProps: 'transform' });
+  const atFoot = stone.parentElement?.querySelectorAll('.hand, .posy .flower');
+  if (atFoot?.length) gsap.from(atFoot, { yPercent: 110, delay: 0.55, duration: 0.8, stagger: 0.12, ease: 'back.out(1.8)', clearProps: 'transform' });
 }

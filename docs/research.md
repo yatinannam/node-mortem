@@ -132,3 +132,25 @@ for a package that has hand-written advice. Together both lists cover 1,080 pack
 themselves, and the first versions of the wind and the earth were too quiet and were raised.
 
 **Tests.** 20 of 20 deliberate mistakes in the new code were noticed.
+
+## Review of version 1.4
+
+Checked on 2026-12-26 in Chromium, with real data and with replaced services.
+
+- **The years.** The example app went from one living package in 2010 to five dead, one dying,
+  two zombies and four alive today. With 75 packages the slowest step of the slider took
+  51 ms.
+- **Snow.** It needed less than 2 percent of one processor core on the test computer.
+- **Found and fixed before release:** a line of the obituary was cut in the middle, because a
+  space at its end counted as text. The labels of the three small stones faded in the fog. The
+  crow lost its head on phones. Flowers covered the writing on the share image.
+- **A false alarm.** In high contrast mode axe-core reports the button "Share image" as
+  unreadable. It did so in 1.3 as well. The painted button is black on white.
+- **Sound.** The caw was measured, not heard: it does not clip and is about as loud as the owl.
+
+**Tests.** 306 tests. 37 deliberate mistakes were tried on the new code. The tests missed eight of
+them at first and now notice all. The first run gave wrong answers, because the computer was
+too busy and tests failed for that reason alone. Since then a run only counts when the
+unchanged code passes in it.
+
+**Not tested:** Safari, Firefox, real phones, real screen readers.

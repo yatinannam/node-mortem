@@ -1,5 +1,5 @@
 import { byId, el, openModal } from './dom.ts';
-import { drawShareImage, toPng } from './share.ts';
+import { drawShareImage, drawStoneImage, toPng } from './share.ts';
 import { chooseStones, type Grave } from './summary.ts';
 import { toMarkdown } from './todo.ts';
 
@@ -31,8 +31,9 @@ async function copy(button: HTMLButtonElement, text: string): Promise<void> {
 }
 
 /** Connects the buttons that take a result out of the page. Returns a function that enables them. */
-export function setUpSharing(current: () => Result): (isReady: boolean) => void {
+export function setUpSharing(current: () => Result, chosen: () => Grave | undefined): (isReady: boolean) => void {
   const share = byId('share', HTMLButtonElement);
+  const shareOne = byId('share-one', HTMLButtonElement);
   const copyList = byId('copy-list', HTMLButtonElement);
   const copyLink = byId('copy-link', HTMLButtonElement);
   const dialog = byId('share-dialog', HTMLDialogElement);
@@ -41,7 +42,8 @@ export function setUpSharing(current: () => Result): (isReady: boolean) => void 
   const send = byId('share-send', HTMLButtonElement);
   const download = byId('share-download', HTMLButtonElement);
   const copyImage = byId('share-copy', HTMLButtonElement);
-  const imageFile = async () => new File([await toPng(canvas)], 'node-mortem.png', { type: 'image/png' });
+  let fileName = 'node-mortem.png';
+  const imageFile = async () => new File([await toPng(canvas)], fileName, { type: 'image/png' });
 
   copyList.addEventListener('click', () => {
     const { graves, examinedAt, link } = current();
@@ -49,21 +51,30 @@ export function setUpSharing(current: () => Result): (isReady: boolean) => void 
   });
   copyLink.addEventListener('click', () => void copy(copyLink, location.href));
 
-  share.addEventListener('click', async () => {
-    const { graves, examinedAt, link } = current();
+  async function offer(draw: () => Promise<void>, name: string, hint: string): Promise<void> {
+    fileName = name;
     let isDrawn = true;
     try {
-      await drawShareImage(canvas, graves, examinedAt, link);
+      await draw();
     } catch {
       isDrawn = false;
     }
     for (const part of [canvas, download, copyImage]) part.hidden = !isDrawn;
-    const probe = new File([], 'node-mortem.png', { type: 'image/png' });
+    const probe = new File([], fileName, { type: 'image/png' });
     send.hidden = !isDrawn || !navigator.canShare?.({ files: [probe] });
-    openModal(dialog);
-    note.textContent = isDrawn
-      ? 'It names the packages on the four large stones. Nothing has been uploaded.'
-      : 'This browser could not draw the image.';
+    if (!dialog.open) openModal(dialog);
+    note.textContent = isDrawn ? `${hint}Nothing has been uploaded.` : 'This browser could not draw the image.';
+  }
+  share.addEventListener('click', () => {
+    const { graves, examinedAt, link } = current();
+    const draw = () => drawShareImage(canvas, graves, examinedAt, link);
+    void offer(draw, 'node-mortem.png', 'It names the packages on the four large stones. ');
+  });
+  shareOne.addEventListener('click', () => {
+    const grave = chosen();
+    if (!grave) return;
+    const name = grave.facts.name.replace(/[^a-z0-9.-]+/gi, '-').replace(/^-+/, '');
+    void offer(() => drawStoneImage(canvas, grave, current().examinedAt), `node-mortem-${name}.png`, '');
   });
   byId('share-close', HTMLButtonElement).addEventListener('click', () => dialog.close());
 
@@ -76,7 +87,7 @@ export function setUpSharing(current: () => Result): (isReady: boolean) => void 
   });
   download.addEventListener('click', async () => {
     const url = URL.createObjectURL(await imageFile());
-    el('a', { href: url, download: 'node-mortem.png' }).click();
+    el('a', { href: url, download: fileName }).click();
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
   });
   copyImage.addEventListener('click', async () => {

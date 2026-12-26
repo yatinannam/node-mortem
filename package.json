@@ -1,6 +1,6 @@
 {
   "name": "node-mortem",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": true,
   "description": "Paste a package.json and see which npm dependencies are dead, dying or just quiet.",
   "license": "MIT",

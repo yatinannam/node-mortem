@@ -74,7 +74,7 @@ const press = (kind: string) => document.querySelector<HTMLButtonElement>(`[data
 
 describe('colours', () => {
   it('are the same in the style sheet and in the share image', () => {
-    for (const name of ['paper', 'stone', 'ink', 'faded', 'madder', 'moss'] as const) {
+    for (const name of ['paper', 'stone', 'ink', 'faded', 'madder', 'moss', 'feather'] as const) {
       expect(token(name), name).toEqual({ day: palettes.day[name], night: palettes.night[name] });
     }
   });
@@ -196,5 +196,65 @@ describe('sound', () => {
     clock += 200;
     play('stone');
     expect(contexts[0]?.started).toBe(2 * once);
+  });
+});
+
+describe('weather', () => {
+  const at = async (day: string, address = 'https://example.com/') => {
+    vi.resetModules();
+    (window as unknown as { happyDOM: { setURL(url: string): void } }).happyDOM.setURL(address);
+    vi.useFakeTimers({ now: new Date(`${day}T12:00:00`), toFake: ['Date'] });
+    delete root.dataset.weather;
+    document.body.innerHTML = '<button data-switch="weather"></button><button data-switch="night"></button>';
+    const weather = await import('../src/weather.ts');
+    weather.showWeather();
+    await open();
+    vi.useRealTimers();
+    return weather;
+  };
+  const button = () => document.querySelector<HTMLButtonElement>('[data-switch=weather]')!;
+
+  it.each([
+    ['2026-11-30', undefined],
+    ['2026-12-01', 'snow'],
+    ['2028-02-29', 'snow'],
+    ['2027-03-01', undefined],
+    ['2026-10-23', undefined],
+    ['2026-10-24', 'fog'],
+    ['2026-11-02', 'fog'],
+    ['2026-11-03', undefined],
+  ])('on %s is %s', async (day, expected) => {
+    await at(day);
+    expect(root.dataset.weather).toBe(expected);
+    expect(button().hidden).toBe(!expected);
+  });
+
+  it('can be switched off, for that season only', async () => {
+    await at('2026-12-24');
+    expect(button().textContent).toBe('Snow');
+    expect(pressed('weather')).toEqual(['true']);
+    press('weather');
+    expect(root.dataset.weather).toBeUndefined();
+    expect(pressed('weather')).toEqual(['false']);
+    await at('2027-01-10');
+    expect(root.dataset.weather).toBeUndefined();
+    expect(button().hidden).toBe(false);
+    await at('2027-10-31');
+    expect(root.dataset.weather).toBe('fog');
+    expect(button().textContent).toBe('Fog');
+  });
+
+  it('can be seen on any day with an address', async () => {
+    await at('2026-06-01', 'https://example.com/?season=fog');
+    expect(root.dataset.weather).toBe('fog');
+    await at('2026-06-01', 'https://example.com/?season=frogs');
+    expect(root.dataset.weather).toBeUndefined();
+  });
+
+  it('lays snow on the stones in winter only', async () => {
+    await at('2026-12-24');
+    expect((await import('../src/stone.ts')).miniature('dead').querySelector('.snow')).not.toBeNull();
+    await at('2026-06-01');
+    expect((await import('../src/stone.ts')).miniature('dead').querySelector('.snow')).toBeNull();
   });
 });

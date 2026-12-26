@@ -24,8 +24,10 @@ function tone(
   [from, to]: [from: number, to: number],
   length: number,
   points: [number, number][],
+  type: OscillatorType = 'sine',
 ): void {
   const oscillator = audio.createOscillator();
+  oscillator.type = type;
   oscillator.frequency.setValueAtTime(from, at);
   oscillator.frequency.exponentialRampToValueAtTime(to, at + length);
   oscillator.connect(envelope(audio, out, at, points));
@@ -99,6 +101,21 @@ export const sounds = {
       const points: [number, number][] = [[0.05, level], [length * 0.7, level * 0.8], [length, 0.0001]];
       tone(audio, out, at + delay, [372, 338], length, points);
       tone(audio, out, at + delay, [744, 676], length, points.map(([time, height]) => [time, height * 0.12]));
+    }
+  },
+  /** Two caws, while the crow leaves its stone. */
+  crow(audio, out, at) {
+    const throat = audio.createBiquadFilter();
+    throat.type = 'bandpass';
+    throat.frequency.setValueAtTime(1250, at);
+    throat.Q.value = 1.1;
+    throat.connect(out);
+    for (const [delay, length] of [[0, 0.3], [0.42, 0.36]] as const) {
+      const points: [number, number][] = [[0.04, 0.3], [length * 0.6, 0.22], [length, 0.0001]];
+      // Two rough voices that do not quite agree.
+      tone(audio, throat, at + delay, [560, 430], length, points, 'sawtooth');
+      tone(audio, throat, at + delay, [523, 409], length, points, 'sawtooth');
+      noise(audio, throat, at + delay, { type: 'bandpass', q: 0.8, frequencies: [[0, 1600]] }, length, points);
     }
   },
   /** Day breaks, or there is nobody to bury. */

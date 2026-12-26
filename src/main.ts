@@ -1,6 +1,7 @@
 import '@fontsource/im-fell-english/latin-400.css';
 import '@fontsource/alegreya-sans/latin-400.css';
 import '@fontsource/alegreya-sans/latin-700.css';
+import { Crow } from './crow.ts';
 import { Detail } from './detail.ts';
 import { byId, el, openModal } from './dom.ts';
 import { example } from './example.ts';
@@ -9,15 +10,18 @@ import { getText } from './http.ts';
 import { holdInquest } from './inquest.ts';
 import { gust, jumpTo, sink, smoothScrolling, surface } from './motion.ts';
 import { parsePackageJson, type ParseResult } from './parse.ts';
+import { firstYear, statusIn } from './past.ts';
 import { records } from './records.ts';
 import { stars, willow } from './scenery.ts';
 import { setUpSharing, type Result } from './sharing.ts';
 import { play } from './sound.ts';
 import { parseRepoLink, query, rawUrl, shortLink, type RepoFolder } from './source.ts';
 import { capImage, miniature, sides } from './stone.ts';
-import { bury, countOf, headline, inWords, sortGraves, statuses, statusNames, type Grave } from './summary.ts';
+import { bury, countOf, headline, inWords, isPeaceful, sortGraves, statuses, statusNames, type Grave } from './summary.ts';
 import { setUpSwitches } from './switches.ts';
+import { Timeline } from './timeline.ts';
 import type { Status } from './types.ts';
+import { showWeather, weather } from './weather.ts';
 import { Yard } from './yard.ts';
 
 type Filter = Status | 'all';
@@ -44,7 +48,13 @@ let screen: 'intake' | 'yard' = 'intake';
 let result: Result = { graves: [], examinedAt: new Date() };
 /** The stones that the filter shows. */
 let shown: Grave[] = [];
+let filter: Filter = 'all';
+/** The year that the yard shows. From the last one on, that is today. */
+let year = Infinity;
+const statusOf = (grave: Grave): Status | undefined => statusIn(year, grave, result.examinedAt);
 let chosen: Grave | undefined;
+/** What the line below the headline says about the result of today. */
+let advice = '';
 
 /** Numbers the examinations. Starts at the time, so that numbers in the history of a reloaded page never fit. */
 let count = Date.now();
@@ -55,7 +65,10 @@ let stop = new AbortController();
 let isBusy = false;
 let queue = Promise.resolve();
 
-const setSharing = setUpSharing(() => result);
+const setSharing = setUpSharing(
+  () => result,
+  () => chosen,
+);
 const yard = new Yard(byId('plots', HTMLUListElement), (grave, isStep) => {
   // On narrow windows arrow keys only move. The sheet opens on Enter or a tap.
   if (isStep && !detail.isBeside) return;
@@ -80,6 +93,8 @@ const detail = new Detail({
   },
 });
 
+const timeline = new Timeline(travel, () => (announcer.textContent = summary.textContent));
+
 /** A large list, so it does not hold up the page. */
 const borrowed = import('./borrowed.ts').then(
   ({ borrowedAdvice }) => borrowedAdvice,
@@ -94,7 +109,10 @@ tree.addEventListener('pointerenter', () => {
   if (gust(tree)) play('wind');
 });
 intake.prepend(stars());
+if (weather === 'fog') intake.append(el('div', { class: 'mist', 'aria-hidden': 'true' }, el('i'), el('i')));
+showWeather();
 setUpSwitches();
+const crow = new Crow();
 byId('slab-cap', HTMLElement).append(capImage('dead'));
 byId('slab-body', HTMLElement).prepend(sides());
 for (const place of document.querySelectorAll<HTMLElement>('[data-stone]')) {
@@ -109,16 +127,44 @@ function choose(grave: Grave, isSaid = true): void {
   chosen = grave;
   yard.select(grave);
   detail.show(grave, shown.indexOf(grave), shown.length, result.examinedAt);
+  // A name that npm does not know may be a private one, which does not belong on an image.
+  byId('share-one', HTMLButtonElement).hidden = grave.verdict.status === 'unmarked';
   const status = statusNames[grave.verdict.status].toLowerCase();
   // Inside the sheet, because everything outside an open dialog is silent.
   said.textContent = isSaid ? `${grave.facts.name}, ${status}. ${grave.epitaph.cause}` : '';
 }
 
-function show(filter: Filter): void {
+function show(next: Filter): void {
+  filter = next;
   for (const button of filters.querySelectorAll('button')) {
     button.setAttribute('aria-pressed', String(button.dataset.filter === filter));
   }
-  shown = result.graves.filter((grave) => filter === 'all' || grave.verdict.status === filter);
+  shown = result.graves.filter((grave) => filter === 'all' || statusOf(grave) === filter);
+}
+
+/** Shows the yard as it was in another year, and says how many had died by then. */
+function travel(to: number): string {
+  year = to;
+  const { graves, examinedAt } = result;
+  const isToday = year >= examinedAt.getUTCFullYear();
+  const words = headline(graves, statusOf);
+  for (const button of filters.querySelectorAll('button')) {
+    const kind = button.dataset.filter as Filter;
+    const count = kind === 'all' ? graves.filter(statusOf).length : countOf(graves, kind, statusOf);
+    button.disabled = count === 0;
+    const number = button.querySelector('span');
+    if (number) number.textContent = String(count);
+  }
+  if (filter !== 'all') {
+    show('all');
+    yard.show(shown, statusOf, false);
+    settle();
+  }
+  const deaths = yard.look(statusOf, isPeaceful(graves, statusOf));
+  if (deaths) play(isToday ? 'bell' : 'stone');
+  summary.textContent = isToday ? words : `${year}: ${words.charAt(0).toLowerCase()}${words.slice(1)}`;
+  progress.textContent = isToday ? advice : 'Seen from today: whatever is dead now counts as dead from its last release.';
+  return `${year}: ${words}`;
 }
 
 /** Puts a stone on show after the list or the window changed: the one that was there, or the first. */
@@ -139,11 +185,12 @@ function filterButton(filter: Filter, name: string, count: number): HTMLButtonEl
   );
   button.disabled = count === 0;
   button.addEventListener('click', () => {
+    timeline.pause();
     show(filter);
-    yard.show(shown);
+    yard.show(shown, statusOf, isPeaceful(result.graves, statusOf));
     settle();
     const kind = filter === 'all' ? '' : `${name.toLowerCase()} `;
-    announcer.textContent = `Showing ${count} ${kind}${count === 1 ? 'package' : 'packages'}`;
+    announcer.textContent = `Showing ${shown.length} ${kind}${shown.length === 1 ? 'package' : 'packages'}`;
   });
   return button;
 }
@@ -168,6 +215,7 @@ function showYard(): void {
   if (screen === 'yard') enter();
   else {
     play('earth');
+    crow.leave();
     sink(slab, enter);
   }
   screen = 'yard';
@@ -179,6 +227,8 @@ function showIntake(): void {
   document.title = usualTitle;
   if (screen === 'intake') return;
   screen = 'intake';
+  timeline.pause();
+  crow.settle();
   yardView.hidden = true;
   intake.hidden = false;
   surface(slab);
@@ -248,6 +298,8 @@ async function inspect(run: number, parsed: Parsed, label: string, link: string 
   setSharing(false);
   detail.clear();
   filters.replaceChildren();
+  timeline.close();
+  year = Infinity;
   origin.textContent = label;
   summary.textContent = `Examining ${packages}`;
   announcer.textContent = `Examining ${packages}`;
@@ -285,13 +337,14 @@ async function inspect(run: number, parsed: Parsed, label: string, link: string 
   const { graves } = result;
   summary.textContent = headline(graves);
   announcer.textContent = headline(graves);
-  progress.textContent =
+  advice =
     [
       skipped.length > 0 && `Skipped, because they do not come from the npm registry: ${skipped.join(', ')}.`,
       !borrow && 'Part of the replacement list did not load. Reload the page to get all advice.',
     ]
       .filter(Boolean)
       .join(' ') || (detail.isBeside ? '' : 'Choose a stone to read it.');
+  progress.textContent = advice;
   filters.replaceChildren(
     filterButton('all', 'All', graves.length),
     ...statuses
@@ -300,10 +353,11 @@ async function inspect(run: number, parsed: Parsed, label: string, link: string 
   );
   setSharing(true);
   show('all');
-  yard.raise(shown);
+  yard.raise(shown, isPeaceful(graves));
+  timeline.open(firstYear(graves), examinedAt.getUTCFullYear());
   settle();
   if (countOf(graves, 'dead')) play('bell');
-  else if (!countOf(graves, 'dying')) play('bird');
+  else if (isPeaceful(graves)) play('bird');
 }
 
 /** Takes the text of a package.json or a link to one. A good one ends the examination that is running. */

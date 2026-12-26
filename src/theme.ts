@@ -4,8 +4,8 @@ export type Theme = 'day' | 'night';
 
 /** The colours of the style sheet, for the share image and the browser bar. A test keeps both the same. */
 export const palettes = {
-  day: { paper: '#dde2da', stone: '#eff1ec', ink: '#1d2833', faded: '#4c5963', madder: '#7a2b3b', moss: '#3f5c3b' },
-  night: { paper: '#1b2632', stone: '#293643', ink: '#dbe2d8', faded: '#a3b1b3', madder: '#ec9a96', moss: '#a5c795' },
+  day: { paper: '#dde2da', stone: '#eff1ec', ink: '#1d2833', faded: '#4c5963', madder: '#7a2b3b', moss: '#3f5c3b', feather: '#1d2833' },
+  night: { paper: '#1b2632', stone: '#293643', ink: '#dbe2d8', faded: '#a3b1b3', madder: '#ec9a96', moss: '#a5c795', feather: '#121b25' },
 } as const satisfies Record<Theme, Record<string, string>>;
 
 export type Palette = (typeof palettes)[Theme];

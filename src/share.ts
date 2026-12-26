@@ -1,6 +1,8 @@
-import { fullYears } from './classify.ts';
+import { allowsMalware, fullYears } from './classify.ts';
+import { birdPaths, crowPaths, flowers, handPaths } from './creatures.ts';
+import { compact } from './epitaph.ts';
 import { caps, silhouette } from './shapes.ts';
-import { chooseStones, countOf, headline, statusNames, tally, years, type Grave } from './summary.ts';
+import { chooseStones, headline, isPeaceful, statusNames, tally, years, type Grave } from './summary.ts';
 import { currentTheme, palettes, type Palette } from './theme.ts';
 import type { Cause, Status } from './types.ts';
 
@@ -33,6 +35,54 @@ function fitText(c: CanvasRenderingContext2D, text: string, x: number, y: number
   while (c.measureText(shown).width > width && current > 17) c.font = `${--current}px ${font}`;
   while (c.measureText(shown).width > width && shown.length > 4) shown = `${shown.replace(/\.\.\.$/, '').slice(0, -1)}...`;
   c.fillText(shown, x, y);
+}
+
+/** Writes text on several lines and returns where the next one would go. */
+function writeLines(c: CanvasRenderingContext2D, text: string, x: number, y: number, width: number, step: number, most: number): number {
+  const lines: string[] = [''];
+  // Long addresses may break after a slash.
+  for (const part of text.split(/(?<=\s)|(?<=\/)(?!\/)/)) {
+    const longer = `${lines.at(-1)}${part}`;
+    if (c.measureText(longer.trimEnd()).width <= width || !lines.at(-1)) lines[lines.length - 1] = longer;
+    else lines.push(part);
+  }
+  const shown = lines.slice(0, most).map((line) => line.trim());
+  if (lines.length > most) shown[most - 1] = `${shown[most - 1]?.replace(/[\s.,;:]+$/, '')}...`;
+  shown.forEach((line, i) => {
+    let fitting = line;
+    while (c.measureText(fitting).width > width && fitting.length > 4) fitting = `${fitting.replace(/\.\.\.$/, '').slice(0, -1)}...`;
+    c.fillText(fitting, x, y + i * step);
+  });
+  return y + shown.length * step;
+}
+
+type Drawing = [path: string, line: keyof Palette, fill?: keyof Palette][];
+
+const crow: Drawing = [[crowPaths.legs, 'ink'], [crowPaths.body, 'ink', 'feather'], [crowPaths.feathers, 'stone']];
+const bird: Drawing = [[birdPaths.legs, 'ink'], [birdPaths.body, 'ink', 'stone'], [birdPaths.wing, 'ink']];
+const hand: Drawing = [[handPaths.skin, 'ink', 'stone'], [handPaths.bone, 'ink']];
+const flower = (kind: number): Drawing => {
+  const { stem, leaf, petal } = flowers[kind % flowers.length] ?? { stem: '', leaf: '', petal: '' };
+  return [[stem, 'moss'], [leaf, 'moss', 'stone'], [petal, 'madder', 'stone']];
+};
+
+/** Draws a creature or a plant with its left foot at `x` and the ground at `y`. */
+function drawThing(c: CanvasRenderingContext2D, colours: Palette, thing: Drawing, x: number, y: number, height: number, scale: number) {
+  c.save();
+  c.translate(x, y - height * scale);
+  c.scale(scale, scale);
+  c.lineWidth = 1.8 / scale;
+  c.lineJoin = c.lineCap = 'round';
+  for (const [path, line, fill] of thing) {
+    const shape = new Path2D(path);
+    if (fill) {
+      c.fillStyle = colours[fill];
+      c.fill(shape);
+    }
+    c.strokeStyle = colours[line];
+    c.stroke(shape);
+  }
+  c.restore();
 }
 
 function drawStone(c: CanvasRenderingContext2D, colours: Palette, grave: Grave, x: number, width: number, height: number, now: Date) {
@@ -115,8 +165,7 @@ function drawGround(c: CanvasRenderingContext2D, { paper, ink }: Palette, width:
 }
 
 function title(graves: Grave[], link: string | undefined): string {
-  const troubled = (['dead', 'dying', 'zombie'] as Status[]).some((status) => countOf(graves, status) > 0);
-  if (!troubled) return link ? `No burials today at ${link}` : 'No burials today';
+  if (isPeaceful(graves)) return link ? `No burials today at ${link}` : 'No burials today';
   return link ? `Here lie the dependencies of ${link}` : 'Here lie my dependencies';
 }
 
@@ -154,22 +203,107 @@ function drawRidge(
   });
 }
 
+/** An empty image, once the letters are there. */
+async function begin(canvas: HTMLCanvasElement): Promise<CanvasRenderingContext2D> {
+  const c = canvas.getContext('2d');
+  if (!c) throw new Error('This browser cannot draw images.');
+  await Promise.all([document.fonts.load(`40px ${serif}`), document.fonts.load(`20px ${sans}`)]);
+  c.textAlign = 'left';
+  c.fillStyle = palettes[currentTheme()].paper;
+  c.fillRect(0, 0, canvas.width, canvas.height);
+  return c;
+}
+
+function drawFoot(c: CanvasRenderingContext2D, { ink, faded }: Palette) {
+  const { width } = c.canvas;
+  c.fillStyle = ink;
+  c.textAlign = 'left';
+  fitText(c, 'Node Mortem', 60, 596, 400, 36, serif);
+  c.fillStyle = faded;
+  c.textAlign = 'right';
+  fitText(c, 'yatinannam.github.io/node-mortem', width - 60, 594, 640, 24, sans);
+}
+
+/** Flowers along the ground and birds on the stones, for a yard without burials. */
+function drawSpring(c: CanvasRenderingContext2D, colours: Palette, stones: Grave[], step: number) {
+  const { width } = c.canvas;
+  let seed = 5;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let x = 8; x < width - 40; x += 22 + random() * 40) {
+    const place = (x + 12 - 60) % step;
+    const isBetween = x < 36 || place > step - 34 || place > step * stones.length;
+    // Low in front of a stone, where the last line of the writing is not far.
+    drawThing(c, colours, flower(Math.floor(random() * 3)), x, ground, 60, isBetween ? 0.9 + random() * 0.4 : 0.5 + random() * 0.22);
+  }
+  stones.forEach(({ verdict: { status } }, i) => {
+    // The lower stones leave room for a bird below the row in the back.
+    if (i % 2) drawThing(c, colours, bird, 60 + i * step + (i === 1 ? 160 : 60), ground - 244 + (status === 'alive' ? 8 : 5), 32, 1.1);
+  });
+}
+
+const titles: Record<Status, (name: string) => string> = {
+  dead: (name) => `Here lies ${name}`,
+  dying: (name) => `${name} is dying`,
+  zombie: (name) => `${name} still walks`,
+  alive: (name) => `${name} is alive`,
+  unmarked: (name) => name,
+};
+
+/** What the obituary of one package says besides its cause. */
+function obituary({ facts, verdict: { status }, use }: Grave): string[] {
+  const count = facts.weeklyDownloads;
+  const names = use.slice(0, 3).map((option) => (typeof option === 'string' ? option : option.text));
+  const heirs = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
+  return [
+    count ? `${status === 'dead' ? 'Still downloaded' : 'Downloaded'} ${compact(count)} times last week.` : '',
+    heirs && (status === 'dead' || status === 'dying') ? `Survived by ${heirs}.` : '',
+  ].filter(Boolean);
+}
+
+/** One headstone, large, with its obituary beside it. */
+export async function drawStoneImage(canvas: HTMLCanvasElement, grave: Grave, now: Date): Promise<void> {
+  const c = await begin(canvas);
+  const { width, height } = canvas;
+  const colours = palettes[currentTheme()];
+  const { facts, verdict: { status }, epitaph } = grave;
+  const scale = 1.62;
+
+  c.save();
+  c.translate(72, ground);
+  c.scale(scale, scale);
+  c.translate(0, -ground);
+  drawStone(c, colours, grave, 0, 246, 268, now);
+  c.restore();
+  if (status === 'dead') drawThing(c, colours, crow, 292, ground - 268 * scale + 5, 80, 0.95);
+  if (status === 'zombie') drawThing(c, colours, hand, 392, ground + 8, 70, 1.3);
+  if (status === 'alive' && !allowsMalware(facts)) {
+    for (const [i, x] of [28, 420, 470].entries()) drawThing(c, colours, flower(i), x, ground, 60, 1.7 - i * 0.2);
+  }
+  drawGround(c, colours, width, height);
+
+  const [left, room] = [550, 590];
+  const words = titles[status](facts.name);
+  c.textAlign = 'left';
+  c.fillStyle = colours.ink;
+  fitText(c, words, left, 176, room, 68, serif);
+  c.font = `32px ${sans}`;
+  let y = writeLines(c, epitaph.cause, left, 236, room, 41, 4);
+  c.font = `700 32px ${sans}`;
+  for (const line of obituary(grave)) y = writeLines(c, line, left, y + 14, room, 41, 2);
+  drawFoot(c, colours);
+  canvas.setAttribute('aria-label', [`${words}.`, `${statusNames[status]}.`, epitaph.cause, ...obituary(grave)].join(' '));
+}
+
 export async function drawShareImage(
   canvas: HTMLCanvasElement,
   graves: Grave[],
   now: Date,
   link?: string,
 ): Promise<void> {
-  const c = canvas.getContext('2d');
-  if (!c) throw new Error('This browser cannot draw images.');
-  await Promise.all([document.fonts.load(`40px ${serif}`), document.fonts.load(`20px ${sans}`)]);
-
+  const c = await begin(canvas);
   const { width, height } = canvas;
   const colours = palettes[currentTheme()];
-  const { paper, ink, faded } = colours;
-  c.textAlign = 'left';
-  c.fillStyle = paper;
-  c.fillRect(0, 0, width, height);
+  const { paper, ink } = colours;
   c.fillStyle = ink;
   fitText(c, title(graves, link), 60, 88, 1080, 70, serif);
   fitText(c, `${tally(graves)}, out of ${graves.length}`, 62, 142, 1076, 42, sans);
@@ -183,13 +317,9 @@ export async function drawShareImage(
   const gap = (width - 120 - 4 * stoneWidth) / 3;
   stones.forEach((grave, i) => drawStone(c, colours, grave, 60 + i * (stoneWidth + gap), stoneWidth, 256 - (i % 2) * 12, now));
 
+  if (isPeaceful(graves)) drawSpring(c, colours, stones, stoneWidth + gap);
   drawGround(c, colours, width, height);
-  c.fillStyle = ink;
-  c.textAlign = 'left';
-  fitText(c, 'Node Mortem', 60, 596, 400, 36, serif);
-  c.fillStyle = faded;
-  c.textAlign = 'right';
-  fitText(c, 'yatinannam.github.io/node-mortem', width - 60, 594, 640, 24, sans);
+  drawFoot(c, colours);
 
   const shown = stones.map((grave) => {
     const { facts, verdict } = grave;

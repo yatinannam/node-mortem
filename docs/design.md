@@ -2,7 +2,7 @@
 
 Status: approved on 2026-12-26. Extended for version 1.1 the same day after three
 audits (accessibility, code, design). Version 1.2 split the long page into two screens
-and added GitHub links.
+and added GitHub links. Version 1.4 added the years, the weather and good news.
 
 ## Intent
 
@@ -72,6 +72,29 @@ it has vulnerabilities that the latest version does not, the stone suggests
 raising the range, or going back if the latest version is the lower one. A `package.json` holds ranges, not installed versions, so the
 page never claims to know what is installed.
 
+## Looking back
+
+The slider shows the yard at the end of any year since the first package was published. npm
+does not say when a package was deprecated, and nobody records when a vulnerability became
+known to users. So the past is seen from today:
+
+| Today | In an earlier year |
+| --- | --- |
+| Dead | Dead from the year of its last release, the same year that is on its stone |
+| Dying | Dying once its last release was two years old |
+| Anything | A zombie in a pause of more than two years, alive otherwise |
+| No dates known | Unmarked |
+
+Before its first release a package has no stone, only its name. The line under the headline
+says that this is hindsight. The last year on the slider is today, with today's verdicts.
+The headstone, the to-do list and the share images always speak of today.
+
+## A yard without burials
+
+At least one package is alive and none is dead or dying. A failed lookup, or malware in the
+range, spoils it, because then the page cannot promise anything. Such a yard gets flowers
+beside the living, a bird here and there, and an image that says "No burials today".
+
 ## Replacement advice
 
 Two lists. `src/records.ts` is written by hand and always wins. `src/borrowed.json` is
@@ -132,7 +155,10 @@ stone, its ornament and a written label, never by colour alone.
 - A hand comes up at the foot of a zombie's stone. The night spreads from its switch.
 - Sound answers an action too, and only after the visitor has switched it on: earth when the
   stone sinks, one toll when there are dead, a bird when nobody is dead or dying, stone when
-  a headstone is chosen, wind in the willow, an owl for the night.
+  a headstone is chosen, wind in the willow, an owl for the night, a caw when the crow leaves.
+- Weather is the one thing that moves by itself, and it has a switch while it is in season.
+  With reduced motion the snow only lies on the stones and the fog stands still. The switch
+  is remembered for each kind, so whoever stops the snow still gets the fog.
 
 ## The page
 
@@ -152,6 +178,8 @@ says what letting go will do. On wide screens three small engraved stones open t
 - The result can leave the page as a link (for repositories), as a Markdown to-do list for
   an issue, or as an image. The image shows every package as an unnamed shape and names
   four.
+- A single headstone has an image of its own: the stone, the cause, the downloads and who
+  survives it. Unmarked packages have none, because their names may be private.
 
 Back returns to the first screen and Forward to the result. A result from a link has its
 own address, `?repo=owner/name`, and examines the repository again when opened. Leaving

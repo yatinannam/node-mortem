@@ -1,4 +1,5 @@
-import { svg } from './dom.ts';
+import { birdPaths, crowPaths, flightPaths, flowers, handPaths } from './creatures.ts';
+import { el, svg } from './dom.ts';
 
 /** Small four-pointed stars around the edges, where no stone covers them. Only shown at night. */
 export function stars(): SVGSVGElement {
@@ -20,13 +21,22 @@ export function stars(): SVGSVGElement {
 }
 
 /** What a zombie does. Comes out of the ground at the foot of its stone. */
-export const hand = (): SVGSVGElement =>
-  svg('0 0 60 64', 'hand', {
-    skin:
-      'M22 70C23 58 22 52 19 46C15 40 9 36 6 31C4 27 8 24 12 27C15 30 18 33 20 34C19 27 16 18 15 11C14 6 20 5 22 10C24 16 26 23 27 29' +
-      'C27 21 27 12 28 5C29 0 35 0 35 6C35 14 35 22 35 29C37 23 39 15 41 9C43 4 49 6 47 12C46 18 43 26 42 32C44 28 47 24 50 20C53 16 58 19 56 24C53 31 48 39 45 46C42 52 41 60 42 70Z',
-    bone: 'M17 14L20 13M29.5 9L33.5 9M43 13L46 14M28 38C30 36 34 36 37 38M27 44C31 42 35 42 39 44M9 29L11 27',
-  });
+export const hand = (): SVGSVGElement => svg('0 0 60 64', 'hand', { ...handPaths });
+
+/** One of three kinds. */
+export const flower = (kind: number): SVGSVGElement => svg('0 0 40 60', 'flower', { ...flowers[kind % flowers.length] });
+
+/** What someone left at the stone of a living package. */
+export const posy = (): HTMLElement => el('span', { class: 'posy' }, flower(0), flower(1));
+
+export const bird = (): SVGSVGElement => svg('0 0 40 32', 'bird', { ...birdPaths });
+
+export const crow = (): SVGSVGElement => svg('0 0 100 80', 'crow-image', { ...crowPaths });
+
+export const flyingCrow = (): SVGSVGElement => {
+  const { far, body, near } = flightPaths;
+  return svg('0 0 120 100', 'flight', { 'wing far': far, body, 'wing near': near });
+};
 
 /** A weeping willow in pen strokes, the usual companion of old headstones. Same tree every time. */
 export function willow(): SVGSVGElement {

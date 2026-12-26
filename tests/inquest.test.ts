@@ -57,6 +57,7 @@ describe('holdInquest', () => {
       {
         name: 'ms', floor: '1.0.0', record: 'found', latest: '2.0.0',
         firstRelease: '2014-01-01T00:00:00Z', lastRelease: '2026-10-01T00:00:00Z',
+        releases: ['2014-01-01T00:00:00Z', '2026-10-01T00:00:00Z'],
         deprecated: false, deprecationReason: undefined, weeklyDownloads: 7,
         latestAdvisories: [], floorAdvisories: [], repo: undefined, archive: 'not-needed',
       },
@@ -159,6 +160,14 @@ describe('holdInquest', () => {
     expect(await inquire('yarn')).toMatchObject([
       { latest: '2.0.0', deprecated: false, firstRelease: '2014-01-01T00:00:00Z', lastRelease: '2026-06-01T00:00:00Z' },
     ]);
+  });
+
+  it('keeps the last release of each year', async () => {
+    const dates = ['2014-01-01', '2014-05-01', '2016-02-01', '2016-02-03', '2016-12-31', '2020-01-01'].map((day) => `${day}T00:00:00Z`);
+    on('api.deps.dev', () =>
+      respond(200, { versions: dates.map((publishedAt, i) => ({ versionKey: { version: `1.${i}.0` }, publishedAt, isDefault: i === 5 })) }),
+    );
+    expect((await inquire('old'))[0]?.releases).toEqual(['2014-05-01T00:00:00Z', '2016-12-31T00:00:00Z', '2020-01-01T00:00:00Z']);
   });
 
   it('reports each history as it is read', async () => {

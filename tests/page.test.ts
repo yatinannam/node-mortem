@@ -5,7 +5,7 @@ import { breakable, el, externalLink } from '../src/dom.ts';
 import { records } from '../src/records.ts';
 import { renderStone } from '../src/stone.ts';
 import { bury } from '../src/summary.ts';
-import type { Facts } from '../src/types.ts';
+import type { Facts, Status } from '../src/types.ts';
 import { Yard } from '../src/yard.ts';
 import { facts, now } from './helpers.ts';
 
@@ -58,6 +58,9 @@ describe('stones', () => {
     const healthy = stone({});
     expect(healthy.className).toBe('grave grave-alive');
     expect(healthy.querySelector('.status')?.textContent).toBe('Alive');
+    expect(healthy.querySelector('.posy')).not.toBeNull();
+    expect(stone({ floor: '1.0.0', floorAdvisories: ['MAL-1'] }).querySelector('.posy')).toBeNull();
+    expect(stone({ deprecated: true }).querySelector('.posy, .hand')).toBeNull();
   });
 });
 
@@ -122,6 +125,38 @@ describe('yard', () => {
     expect(document.activeElement).toBe(all[0]);
     expect(press('ArrowRight', { altKey: true })).toBe(false);
     expect(document.activeElement).toBe(all[0]);
+  });
+
+  it('looks back, and changes only the stones that were different', () => {
+    const { yard, list } = build();
+    yard.raise(graves);
+    const [first, second] = list.querySelectorAll('button');
+    const kept = first!.querySelector('.miniature');
+    const past = new Map<unknown, Status | undefined>([[graves[0], 'dead'], [graves[1], undefined], [graves[2], 'unmarked']]);
+    expect(yard.look((grave) => past.get(grave), false)).toBe(0);
+    expect(first!.querySelector('.miniature')).toBe(kept);
+    expect(second!.textContent).toBe('@scope/a, not published yet');
+    expect(second!.querySelector('.miniature')).toBeNull();
+    expect(second!.className).toContain('unborn');
+    past.set(graves[1], 'dead');
+    expect(yard.look((grave) => past.get(grave), false)).toBe(1);
+    expect(second!.textContent).toBe('@scope/a, dead');
+    expect(second!.querySelectorAll('.miniature-dead')).toHaveLength(1);
+    expect(second!.className).not.toContain('unborn');
+  });
+
+  it('lets flowers grow beside the living, and only without burials', () => {
+    const { yard, list } = build();
+    yard.raise(graves);
+    expect(list.querySelector('.flower')).toBeNull();
+    yard.look(() => 'alive', true);
+    expect([...list.querySelectorAll('button')].every((plot) => plot.querySelector('.flower'))).toBe(true);
+    expect(list.querySelectorAll('.bird')).toHaveLength(1);
+    const before = list.querySelectorAll('.flower').length;
+    yard.look((grave) => (grave === graves[0] ? 'zombie' : 'alive'), true);
+    expect(list.querySelectorAll('.flower').length).toBeLessThan(before);
+    yard.look((grave) => (grave === graves[0] ? 'dead' : 'alive'), false);
+    expect(list.querySelector('.flower, .bird')).toBeNull();
   });
 
   it('marks only the stone on show', () => {

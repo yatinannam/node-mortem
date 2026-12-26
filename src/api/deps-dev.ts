@@ -17,9 +17,12 @@ export interface History {
   latest: string;
   firstRelease: string | undefined;
   lastRelease: string | undefined;
+  releases: string[];
   deprecated: boolean;
   deprecationReason: string | undefined;
 }
+
+const yearOf = (date: string | undefined): string | undefined => date?.slice(0, 4);
 
 /** Release history of a package, or undefined when deps.dev does not know it. */
 export async function fetchHistory(name: string): Promise<History | undefined> {
@@ -29,10 +32,12 @@ export async function fetchHistory(name: string): Promise<History | undefined> {
     .sort((a, b) => Date.parse(a.publishedAt ?? '') - Date.parse(b.publishedAt ?? ''));
   const latest = versions.find((version) => version.isDefault) ?? dated.at(-1);
   if (!latest) return undefined;
+  const dates = dated.flatMap(({ publishedAt }) => publishedAt ?? []);
   return {
     latest: latest.versionKey.version,
     firstRelease: dated[0]?.publishedAt,
     lastRelease: dated.at(-1)?.publishedAt,
+    releases: dates.filter((date, i) => yearOf(date) !== yearOf(dates[i + 1])),
     deprecated: latest.isDeprecated ?? false,
     deprecationReason: latest.deprecatedReason,
   };

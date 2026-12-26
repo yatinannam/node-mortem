@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.4.0 (2026-12-26)
+
+Added
+
+- Flowers and birds when nobody is dead or dying, in the yard and on the share image. The
+  image then shows the best known of the living.
+- "Share this stone": an image of a single headstone with a short obituary.
+- A crow on the large stone. Press it and it flies off. It comes back.
+- A slider for the years, and "Play the years": the yard as it was since the first package
+  was published.
+- Snow from December to February and fog around Halloween, each with a switch. Add
+  `?season=snow` or `?season=fog` to the address to see them on any other day.
+
+Changed
+
+- "No burials today" now also stands on the image of a yard with a few zombies in it. It is
+  not claimed when a lookup failed or when a range allows malware.
+- On phones the large stone stands a little lower, so that the crow has room.
+
+
 ## 1.3.0 (2026-12-26)
 
 Added
