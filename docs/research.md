@@ -63,3 +63,32 @@ Neither page mentions a cause of death per package or a share image.
 a community dataset. Its preferred list has 486 entries and focuses on lighter
 packages. It lacks `node-sass`, `tslint` and `enzyme`, which matter here. Version
 1 uses a hand-written list. Merging that dataset is an option for later.
+
+## Audit of version 1.0
+
+Three reviews on 2026-12-26: accessibility, code and design. A fourth looked at the
+changes themselves and found eleven more problems, all fixed before release.
+
+**Verdicts.** `ethers-provider2`, `flatmap-stream`, `crossenv` and `kik` are held by npm
+with versions such as `0.0.1-security`. deps.dev reports none of them as deprecated,
+so version 1.0 called them alive or zombies. OSV lists malware under ids that start
+with `MAL-`.
+
+**npm limits.** One lookup per scoped package: with 43 `@types` names, two at a time,
+the first refusal (429) came at request 42. Twelve seconds later, one at a time, 14 of
+42 worked. Waiting longer between tries did not help. Registry search returns weekly
+downloads for one exact name, but its `scope:` filter returned unrelated packages.
+
+**Time.** 300 packages without a connection took 46 seconds and 900 requests. Now it
+takes about 3 seconds.
+
+**Accessibility.** axe-core found nothing in eight states. Reading and trying the page
+by hand found eleven problems that axe cannot see, such as a heading scrolled out of
+view after the check and focus lost when the button was disabled. After the changes
+axe finds nothing in five states, including a 320 pixel phone and the share dialog.
+
+**Tests.** 13 of 14 deliberate mistakes in the code went unnoticed by the first test
+suite. The current suite notices 28 of 28. Two more mistakes changed nothing, which showed
+that the code they touched was not needed, so it was removed.
+
+**Not tested:** real screen readers, Safari, Firefox, real touch devices.

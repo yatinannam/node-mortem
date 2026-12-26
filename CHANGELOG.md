@@ -1,5 +1,36 @@
 # Changelog
 
+## 1.1.0 (2026-12-26)
+
+Added
+
+- A plan of the yard: every package as one small stone. It shows progress, then the
+  verdicts, and leads to each full stone.
+- Small markers for healthy packages, so the page is about what needs attention.
+- "Copy as a to-do list": Markdown for an issue.
+- Drop a `package.json` file on the page.
+- The share image shows every package, and can go to the system share sheet.
+- What to do now comes first on each stone, with the version to raise to.
+
+Fixed
+
+- Malware and packages npm took down were shown as alive or zombies. They are dead and
+  come first.
+- One failing GitHub lookup no longer stops the others.
+- Weekly downloads of scoped packages no longer go missing in larger files.
+- Yarn ranges such as `npm:^4.17.15` and patched packages are read correctly.
+- Without a connection the page says so in seconds, not most of a minute.
+- An incomplete OSV answer no longer counts as complete.
+- Replacements for quiet or living packages say "Consider", not "Use instead".
+- Focus, announcements, high contrast mode and scrolling for keyboard and screen
+  reader users.
+
+Changed
+
+- The hand-written list has 90 packages. Three entries advised leaving packages that
+  are still maintained.
+- Tests and build run in a job without the right to publish.
+
 ## 1.0.0 (2026-12-26)
 
 - Paste a `package.json` and get a headstone per npm package: status, cause,

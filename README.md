@@ -7,13 +7,15 @@ quiet, why, and what to use instead.
 
 ![Share image with four headstones: request and react-scripts are dead, faker is dying, once is a zombie](public/preview.png)
 
-Free, no login, any public npm package.
+Free, no login, any public npm package. Every package shows as a small stone on a
+plan of the yard. Those with something to say get a full headstone. Filter by status,
+make an image to share, or copy the result as a to-do list for an issue.
 
 ## What the stones mean
 
 | Status | Meaning |
 | --- | --- |
-| Dead | Deprecated on npm, retired by its maintainers, or archived on GitHub with no release for a year |
+| Dead | Reported as malware, taken down by npm, deprecated, retired by its maintainers, or archived on GitHub with no release for a year |
 | Dying | No release for two years, and the latest version has known vulnerabilities |
 | Zombie | No release for two years, no known vulnerabilities. Often simply finished |
 | Alive | Everything else |

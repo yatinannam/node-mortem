@@ -13,16 +13,19 @@ modules fetch. `inquest.ts` runs them in order. The page renders the result.
 | --- | --- |
 | `src/types.ts` | `Dependency`, `Facts`, `Verdict`, `Status`, `ArchiveCheck` |
 | `src/parse.ts` | `parsePackageJson(text): ParseResult` |
+| `src/version.ts` | `compareVersions(a, b)` |
 | `src/repo.ts` | `parseGitHubRepo(url): string \| undefined` |
-| `src/classify.ts` | `classify(facts, now, records): Verdict` |
-| `src/epitaph.ts` | `epitaph(facts, verdict, now): Epitaph` |
+| `src/classify.ts` | `classify(facts, now, records): Verdict`, `fullYears(...)` |
+| `src/epitaph.ts` | `epitaph(facts, verdict, now, records): Epitaph` |
 | `src/records.ts` | `records`: replacements, retirements and notes, written by hand |
-| `src/http.ts` | `getJson`, `postJson`, `mapLimit` |
+| `src/http.ts` | `getJson`, `mapLimit`, `startClock` |
 | `src/api/*.ts` | One file per service |
-| `src/inquest.ts` | `holdInquest(dependencies, onProgress): Promise<Facts[]>` |
-| `src/summary.ts` | Counts, order, years, which stones to share |
+| `src/inquest.ts` | `holdInquest(dependencies, now, watcher): Promise<Facts[]>` |
+| `src/summary.ts` | `bury(...)`, counts, order, headline, years, which stones to share |
 | `src/shapes.ts`, `src/scenery.ts` | Line art |
-| `src/stone.ts` | `renderStone(...)` |
+| `src/stone.ts` | `renderGrave(...)`: full stones and footstones |
+| `src/plan.ts` | `Plan`: progress, reveal and index |
+| `src/todo.ts` | `toMarkdown(...)` |
 | `src/share.ts` | `drawShareImage(...)` |
 | `src/main.ts` | Page wiring |
 
@@ -37,6 +40,14 @@ modules fetch. `inquest.ts` runs them in order. The page renders the result.
 - [x] 6. Page, stones, filter, share image
 - [x] 7. Browser check on desktop and phone sizes with real data
 - [x] 8. Deploy with GitHub Actions, check the live site
+
+Version 1.1:
+
+- [x] 9. Audits: accessibility, code, design (see [research](research.md))
+- [x] 10. Wrong verdicts and data gaps, each with a test
+- [x] 11. Accessibility findings
+- [x] 12. Plan, footstones, to-do list, file drop, new share image
+- [x] 13. Break the code on purpose and check that the tests notice
 
 ## Inputs most likely to bite
 

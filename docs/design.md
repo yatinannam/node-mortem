@@ -1,6 +1,7 @@
 # Design
 
-Status: approved on 2026-12-26.
+Status: approved on 2026-12-26. Extended for version 1.1 the same day after three
+audits (accessibility, code, design).
 
 ## Intent
 
@@ -38,7 +39,7 @@ The first matching rule wins.
 
 | Status | Rule |
 | --- | --- |
-| Dead | The latest version is deprecated on npm, or our hand-written list records that the maintainers retired it (with a source link), or there has been no release for a year and its GitHub repository is archived |
+| Dead | npm replaced the package with a security placeholder, or the latest version is reported as malware, or the latest version is deprecated on npm, or our hand-written list records that the maintainers retired it (with a source link), or there has been no release for a year and its GitHub repository is archived |
 | Dying | No release for 2 years, and the latest version has known vulnerabilities |
 | Zombie | No release for 2 years, and no known vulnerabilities found |
 | Alive | Everything else |
@@ -48,13 +49,18 @@ The first matching rule wins.
 
 Wording: a zombie stone says the package is quiet and "may simply be finished".
 If the vulnerability check failed, the stone says so and makes no claim.
+Replacements read "Use instead" on dead and dying stones, and "Consider" on others.
+
+Malware is recognised by advisories whose id starts with `MAL-`, placeholders by
+versions such as `0.0.1-security`. Both come before every other stone. A placeholder
+is harmless itself, so it is never called malware, even when a report covers it.
 
 ## Vulnerabilities
 
 Status uses the latest version only, because that is what the maintainers still
 offer. The lowest version allowed by the pasted range is checked separately. If
 it has vulnerabilities that the latest version does not, the stone suggests
-raising the range. A `package.json` holds ranges, not installed versions, so the
+raising the range, or going back if the latest version is the lower one. A `package.json` holds ranges, not installed versions, so the
 page never claims to know what is installed.
 
 ## Data flow
@@ -69,6 +75,9 @@ page never claims to know what is installed.
    packages are skipped, because their status is already settled. Answers
    are cached in the browser. When the hourly limit runs out, the remaining
    stones say "archive status not checked".
+
+The whole examination ends after 60 seconds, whatever is still missing. If the
+first eight lookups all fail, it stops at once and says so.
 
 A content security policy in the built page restricts network calls to the five
 API hosts, so the privacy promise is enforced by the browser.
@@ -92,5 +101,22 @@ stone, its ornament and a written label, never by colour alone.
   madder `#7A2B3B`, moss `#3F5C3B`.
 - IM Fell English for names and headings. Alegreya Sans for facts and controls.
   Both are self-hosted, so no font service sees visitors.
-- One motion: stones rise from the ground when results arrive. It is off when the
-  visitor asks for reduced motion.
+- One motion: the plan fills when the last check ends. It is off when the visitor
+  asks for reduced motion.
+
+## The page
+
+1. **The blank stone.** The form. On wide screens three small engraved stones beside
+   it link to the rules.
+2. **The plan.** One small plot per package in alphabetical order. A plot turns solid
+   when its history is read. When every check has ended the stones rise: the living
+   first, the dead last after a short pause. No verdict shows before that. The plan
+   stays as an index: choosing a stone goes to the full one. It is one tab stop, and
+   arrow keys move inside it.
+3. **Stones.** Only packages with something to say get a full stone. What to do comes
+   before the facts.
+4. **Footstones.** Alive packages with nothing to report get a low marker with a name
+   and the last release.
+
+The results can leave the page as an image, or as a Markdown to-do list for an issue.
+The image shows every package as an unnamed shape and names four.

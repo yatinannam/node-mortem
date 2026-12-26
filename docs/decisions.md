@@ -28,3 +28,24 @@ Newest last. Each entry says what was decided and why.
 13. **Commits use a GitHub noreply address,** because the repository is public.
 14. **Prereleases count as releases.** They show that someone is still working on
     the package, as with the nightly builds of `ms`.
+15. **Malware and security placeholders are dead.** Version 1.0 called
+    `flatmap-stream` and `kik` zombies, because npm does not mark them deprecated.
+    That was the most harmful mistake the page could make.
+16. **Only GitHub's refusals (403 and 429) end the archive checks.** Before, one
+    broken repository stopped the rest and the stone blamed the hourly limit.
+17. **Downloads of scoped packages fall back to npm search.** The downloads API takes
+    scoped names one at a time and refuses after about 40. Search counts separately.
+    If both refuse, the stone says "Not available".
+18. **Verdicts appear together, not one by one.** A package can look fine until the
+    last check, so showing early verdicts would mean taking some back.
+19. **Healthy packages get small markers.** With 74 packages, half of the page was
+    stones that said nothing was wrong.
+20. **The to-do list writes names as code and leaves out deprecation messages.**
+    In an issue, `@scope` could notify a stranger, and the messages are written by
+    strangers.
+21. **A dropped file is read into the box but not submitted,** so a private name can
+    still be removed first.
+22. **Considered and left out:** examining on paste, dark mode, fog, sound, hover
+    tilt, a health score. Each adds noise or makes a claim the data does not support.
+23. **Tests run in a job that cannot publish.** Only the deploy job holds the rights
+    for GitHub Pages.
