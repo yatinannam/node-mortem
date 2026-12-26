@@ -57,21 +57,28 @@
               <div class="box">
                 <textarea
                   id="paste"
-                  rows="2"
+                  rows="3"
                   spellcheck="false"
                   autocomplete="off"
                   autocapitalize="off"
                   aria-describedby="problem privacy"
-                  placeholder="Paste it here"
+                  placeholder="Paste it, or type a repo like facebook/react"
                 ></textarea>
                 <p class="box-foot">
-                  <span id="drop-hint">Drop the file here to examine it</span>
-                  <button class="link-button" id="choose" type="button">Choose a file</button>
+                  <button class="button button-plain" id="choose" type="button">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M6 3H14.5L19 7.5V21H6ZM14.5 3V7.5H19M9 12H16M9 15H16M9 18H13" />
+                    </svg>
+                    Choose a file
+                  </button>
+                  <span id="drop-hint">or drop it anywhere</span>
+                  <button class="link-button" id="clear" type="button" hidden>Clear</button>
                   <input id="picker" type="file" accept=".json,application/json" hidden />
                 </p>
+                <button class="button" id="examine" type="submit">Examine dependencies</button>
               </div>
+              <p class="visually-hidden" id="box-status" role="status"></p>
               <p class="problem" id="problem" role="alert"></p>
-              <button class="button" id="examine" type="submit">Examine dependencies</button>
               <p class="tries">
                 Nothing at hand? Try
                 <span><button class="link-button" id="example" type="button">an old app</button>,</span>

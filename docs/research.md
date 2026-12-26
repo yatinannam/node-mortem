@@ -156,3 +156,35 @@ too busy and tests failed for that reason alone. Since then a run only counts wh
 unchanged code passes in it.
 
 **Not tested:** Safari, Firefox, real phones, real screen readers.
+
+## Review of version 1.5
+
+Checked on 2026-12-26 in Chromium without a window.
+
+**The cause.** At 100 percent zoom the first screen needed 842 to 900 pixels of height. A
+maximised browser on a laptop with a display scaling of 125 percent offers about 770. The
+earlier checks had only used windows 900 pixels tall.
+
+| Window | Height needed before | Now | Crow in view before | Now |
+| --- | --- | --- | --- | --- |
+| 1478 x 770 | 842 | fits | no | yes |
+| 1536 x 730 | 842 | fits | no | yes |
+| 1366 x 650 | 842 | fits | no | yes |
+| 1024 x 700 | 868 | fits | no | yes |
+| 900 x 770 | 919 | fits | yes | yes |
+| 1280 x 600 | 842 | 628 | no | yes |
+| 1440 x 900 and larger | fits | fits | yes | yes |
+
+The yard with the 12 packages of the example fits 1478 by 770 as well. An error message makes
+the first screen up to 40 pixels taller.
+
+**Accessibility.** axe-core reports nothing for the empty box, a pasted file, a wrong text and
+the yard, by day and by night.
+
+**Tests.** 325 tests. 15 deliberate mistakes were tried on the new code. The tests missed three at
+first (a copied file pasted outside the box, and an old message after "Clear") and now notice
+all. The height of the first screen has no automatic test, because the test environment does
+not lay out pages. It was measured in a browser.
+
+**Not tested:** Safari, Firefox, real phones, real screen readers, and a file pasted from a real
+file manager. The checks used simulated pastes.

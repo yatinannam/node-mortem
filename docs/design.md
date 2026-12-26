@@ -2,7 +2,8 @@
 
 Status: approved on 2026-12-26. Extended for version 1.1 the same day after three
 audits (accessibility, code, design). Version 1.2 split the long page into two screens
-and added GitHub links. Version 1.4 added the years, the weather and good news.
+and added GitHub links. Version 1.4 added the years, the weather and good news. Version 1.5
+made the first screen fit laptops and rebuilt the box.
 
 ## Intent
 
@@ -166,6 +167,17 @@ stone, its ornament and a written label, never by colour alone.
 **First screen: the blank stone.** One box for everything: paste a file, paste a link,
 drop a file anywhere on the page, or choose one. While a file is dragged, the whole window
 says what letting go will do. On wide screens three small engraved stones open the rules.
+
+- The box is a plaque: the text, "Choose a file", and the button as its lower edge. Its
+  corners are cut like those of an old brass plate where the browser can draw that.
+- The button names what it will examine, so a wrong paste shows before anything is sent. The
+  count comes from the text alone. Screen readers hear it as well.
+- Text or a file pasted outside the box still lands in it, but not behind a dialog and not
+  over a finished result.
+- **Everything is in view at once** on windows from 650 pixels of height, from the crow to the
+  footer. Text shrinks from 18 to 16 pixels with the height and never below. Then the
+  spaces, the title and the stone give way. Lower windows and phones scroll, but the crow and
+  the button are on show.
 
 **Second screen: the yard.**
 

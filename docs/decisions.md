@@ -117,3 +117,15 @@ Newest last. Each entry says what was decided and why.
 49. **No Aceternity UI.** It was considered for this version. Its components need React and
     Tailwind, and this page has neither. Bringing both in for a few effects means
     rewriting the page, and the style of the library is not that of an engraving.
+50. **No ready-made upload component.** FilePond and Uppy were considered. Both are made for
+    sending files to a server, and this page never sends the file. FilePond takes pasted
+    files, but the box also needs pasted text and links. The upload field of Aceternity UI
+    needs React. What makes such components pleasant is little code: one surface, a real
+    button for the file, and an answer to what was put in.
+51. **A paste does not start the examination.** A dropped or copied file does, because it can
+    only mean one thing. Pasted text may be the wrong clipboard, and package names would
+    already be on their way to four services. The button shows the count first.
+52. **The size of the page follows the height of the window.** Laptops are wide and low, and
+    display scaling makes them lower still. Rules for the width alone cannot see that.
+53. **Cut corners only where the browser offers `corner-shape`.** Elsewhere the box has square
+    ones. A drawn copy of the effect would have to follow every size of the box.

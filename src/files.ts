@@ -4,12 +4,12 @@ const largest = 1_000_000;
 const hasFile = (event: DragEvent) => event.dataTransfer?.types.includes('Files') ?? false;
 
 /** The package.json when several files come at once, for example with its lockfile. */
-const pick = (files: FileList | null | undefined): File | undefined => {
+const pick = (files: Iterable<File> | null | undefined): File | undefined => {
   const all = [...(files ?? [])];
   return all.find((file) => file.name === 'package.json') ?? all[0];
 };
 
-/** Takes a package.json that is dropped anywhere on the page or picked with the button. */
+/** Takes a package.json that is dropped or pasted anywhere on the page, or picked with the button. */
 export function takeFiles(take: (text: string, name: string) => void, refuse: (reason: string) => void): void {
   const picker = byId('picker', HTMLInputElement);
   // The style sheet then frames the whole window.
@@ -46,4 +46,16 @@ export function takeFiles(take: (text: string, name: string) => void, refuse: (r
     setDropping(false);
     void read(pick(event.dataTransfer?.files));
   });
+  // A file copied in the file manager. Runs before the box, because a Mac adds the name of the file as text.
+  document.addEventListener(
+    'paste',
+    (event) => {
+      const files = [...(event.clipboardData?.files ?? [])];
+      // Office programs add a picture to the text that was copied.
+      if (!files.length || files.every((file) => file.type.startsWith('image/'))) return;
+      event.preventDefault();
+      void read(pick(files));
+    },
+    { capture: true },
+  );
 }

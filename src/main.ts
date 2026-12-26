@@ -1,6 +1,7 @@
 import '@fontsource/im-fell-english/latin-400.css';
 import '@fontsource/alegreya-sans/latin-400.css';
 import '@fontsource/alegreya-sans/latin-700.css';
+import { Box } from './box.ts';
 import { Crow } from './crow.ts';
 import { Detail } from './detail.ts';
 import { byId, el, openModal } from './dom.ts';
@@ -32,7 +33,6 @@ const intake = byId('intake', HTMLElement);
 const slab = byId('slab', HTMLElement);
 const heading = byId('title', HTMLElement);
 const paste = byId('paste', HTMLTextAreaElement);
-const examine = byId('examine', HTMLButtonElement);
 const problem = byId('problem', HTMLElement);
 const yardView = byId('yard', HTMLElement);
 const origin = byId('origin', HTMLElement);
@@ -91,6 +91,13 @@ const detail = new Detail({
   moved() {
     if (finished && screen === 'yard') settle();
   },
+});
+
+const box = new Box(() => {
+  // Whoever changes the text no longer waits for the old one, and has seen what was wrong with it.
+  if (isBusy) cancel();
+  problem.textContent = '';
+  paste.setAttribute('aria-invalid', 'false');
 });
 
 const timeline = new Timeline(travel, () => (announcer.textContent = summary.textContent));
@@ -258,7 +265,7 @@ function restore(): void {
   showIntake();
   const link = new URLSearchParams(location.search).get('repo');
   if (link === null) return;
-  paste.value = link;
+  box.text = link;
   if (parseRepoLink(link)) start(link, '', true);
   else complain('This address does not name a GitHub repository. It should end like ?repo=expressjs/express.', true);
 }
@@ -273,11 +280,9 @@ function complain(message: string, isInputWrong = false): void {
   if (isInputWrong) paste.focus();
 }
 
-/** The button stays focusable while busy, so keyboard users keep their place. */
 function setBusy(busy: boolean, label = 'Examining'): void {
   isBusy = busy;
-  examine.textContent = busy ? label : 'Examine dependencies';
-  examine.setAttribute('aria-disabled', String(busy));
+  box.setBusy(busy ? label : '');
 }
 
 function cancel(): void {
@@ -417,7 +422,7 @@ async function fetchFile(place: RepoFolder, signal: AbortSignal): Promise<Parsed
 function startFile(text: string, name: string): void {
   const parsed = parsePackageJson(text);
   if (!parsed.ok) return complain(`${name}: ${parsed.error}`);
-  paste.value = text;
+  box.text = text;
   start(text, name);
 }
 
@@ -425,26 +430,22 @@ function startFile(text: string, name: string): void {
 
 byId('form', HTMLFormElement).addEventListener('submit', (event) => {
   event.preventDefault();
-  if (!isBusy) start(paste.value, 'Your package.json');
-});
-paste.addEventListener('input', () => {
-  // Whoever changes the text no longer waits for the old one.
-  if (isBusy) cancel();
+  if (!isBusy) start(box.text, 'Your package.json');
 });
 paste.addEventListener('keydown', (event) => {
   // A link is one line, so Enter means go. In a pasted file it stays a line break.
-  if (event.key !== 'Enter' || event.isComposing || !parseRepoLink(paste.value)) return;
+  if (event.key !== 'Enter' || event.isComposing || !parseRepoLink(box.text)) return;
   event.preventDefault();
-  if (!isBusy) start(paste.value, '');
+  if (!isBusy) start(box.text, '');
 });
 byId('example', HTMLButtonElement).addEventListener('click', () => {
-  paste.value = example;
+  box.text = example;
   start(example, 'An old example app');
 });
 for (const button of document.querySelectorAll<HTMLButtonElement>('[data-repo]')) {
   button.addEventListener('click', () => {
-    paste.value = `github.com/${button.dataset.repo}`;
-    start(paste.value, '');
+    box.text = `github.com/${button.dataset.repo}`;
+    start(box.text, '');
   });
 }
 takeFiles(startFile, complain);

@@ -32,7 +32,8 @@ modules fetch. `inquest.ts` runs them in order. The page renders the result.
 | `src/crow.ts` | `Crow`: leaves when pressed, comes back |
 | `src/weather.ts` | `weatherOn(day)`, and whether it is switched on |
 | `src/detail.ts` | `Detail`: the chosen headstone, beside the yard or in a sheet |
-| `src/files.ts` | `takeFiles(take, refuse)`: drop and choose |
+| `src/box.ts` | `readBox(text)`, `Box`: the text, what the button says, pasting anywhere |
+| `src/files.ts` | `takeFiles(take, refuse)`: drop, choose and paste a file |
 | `src/motion.ts` | Every use of GSAP and Lenis |
 | `src/theme.ts`, `public/theme.js` | Day and night, and the colours of the share image |
 | `src/sound.ts` | `play(name)`: every sound, made with Web Audio |
@@ -87,6 +88,11 @@ Version 1.4:
 - [x] 25. The crow
 - [x] 26. The years
 - [x] 27. Snow and fog
+
+Version 1.5:
+
+- [x] 28. A first screen that fits laptops
+- [x] 29. The box as one plaque that says what it holds
 
 ## Inputs most likely to bite
 

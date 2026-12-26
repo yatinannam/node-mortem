@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.5.0 (2026-12-26)
+
+Added
+
+- The button says what it is about to examine: "Examine 12 packages" or
+  "Examine facebook/react".
+- Paste anywhere on the first screen. The text goes into the box without a click into it.
+- A file that was copied in the file manager can be pasted, too.
+- "Clear" empties the box.
+
+Changed
+
+- The box is one plaque: text on top, "Choose a file" below it, and the button as its lower
+  edge. It shows whole lines, and the first lines of a pasted file instead of the last.
+- A message about a wrong text disappears as soon as the text changes.
+- Selected text, the text cursor and the scroll bars have the colours of the page.
+
+Fixed
+
+- On laptops the first screen was taller than the window, and the crow sat above its upper
+  edge. The page now follows the height of the window. From 650 pixels up everything is in
+  view at once, from the crow to the footer.
+
 ## 1.4.1 (2026-12-26)
 
 Fixed

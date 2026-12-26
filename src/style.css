@@ -15,7 +15,7 @@
   --shade: light-dark(rgb(29 40 51 / 0.6), rgb(5 9 14 / 0.65));
   --serif: 'IM Fell English', Georgia, serif;
   --sans: 'Alegreya Sans', 'Gill Sans', system-ui, sans-serif;
-  --page: min(100% - 2.5rem, 78rem);
+  --page: min(100% - 2.5rem, max(78rem, 1404px));
   /* Where the ground line sits in grass.svg, measured from the bottom. */
   --soil: 13px;
   --settle: cubic-bezier(0.23, 1, 0.32, 1);
@@ -52,6 +52,21 @@ html {
   background: var(--paper);
   color: var(--ink);
   font: 400 1.125rem/1.45 var(--sans);
+  accent-color: var(--ink);
+  caret-color: var(--madder);
+  scrollbar-color: var(--dashes) var(--paper);
+}
+
+/* Laptops have wide windows that are low. There everything is a little smaller, but never below 16 pixels. */
+@media (min-width: 34.01rem) {
+  html {
+    font-size: clamp(1rem, 2svh, 1.125rem);
+  }
+}
+
+::selection {
+  background: var(--ink);
+  color: var(--paper);
 }
 
 /* Ground lines run past the page. Both are needed, or the window takes the rule over and still scrolls. */
@@ -381,7 +396,8 @@ main {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 36rem) minmax(0, 1fr);
   align-items: end;
-  padding: 0.75rem 1.25rem 0;
+  /* The stone stands on the ground, so the sky for the crow has to be kept free. */
+  padding: 3.1rem 1.25rem 0;
   overflow: hidden;
 }
 
@@ -604,22 +620,43 @@ label {
   font-weight: 700;
 }
 
+/* One plaque: write on it, press its lower edge. */
 .box {
+  overflow: clip;
   border: 2px solid var(--ink);
   background: var(--field);
+}
+
+.box:has([aria-invalid='true']) {
+  border-color: var(--madder);
+}
+
+/* The corners of an old brass plate, where the browser can draw them. */
+@supports (corner-shape: scoop) {
+  .box {
+    border-radius: 0.7rem;
+    corner-shape: scoop;
+  }
 }
 
 textarea {
   display: block;
   width: 100%;
-  min-height: 3.2rem;
-  padding: 0.6rem 0.9rem;
+  /* Whole lines only: three of them, and none is cut in half. */
+  height: calc(0.6rem + 3 * 1.45rem);
+  min-height: calc(0.6rem + 2 * 1.45rem);
+  padding: 0.6rem 0.9rem 0;
   border: 0;
   border-radius: 0;
   background: transparent;
   color: var(--ink);
   font: 1rem/1.45 ui-monospace, Consolas, 'Liberation Mono', monospace;
   resize: vertical;
+}
+
+/* Only a file is worth more room. */
+textarea:placeholder-shown {
+  resize: none;
 }
 
 textarea::placeholder {
@@ -641,18 +678,34 @@ textarea::placeholder {
 
 .box-foot {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0 1rem;
+  gap: 0.8rem;
   align-items: center;
-  justify-content: space-between;
-  margin: 0 0.55rem 0.55rem;
-  padding: 0 0.8rem;
-  border: 2px dashed var(--dashes);
-  background: var(--stone);
+  padding: 0.6rem 0.9rem 0.7rem;
 }
 
-.problem {
-  min-height: 0.8rem;
+.box-foot .icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+#choose {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  min-height: 2.45rem;
+  padding: 0.2rem 0.8rem 0.25rem 0.6rem;
+  border-width: 1.5px;
+  font-size: 1.05rem;
+  font-weight: 400;
+}
+
+#drop-hint {
+  color: var(--faded);
+}
+
+#clear {
+  min-height: 2.45rem;
+  margin-left: auto;
 }
 
 .problem:not(:empty) {
@@ -700,9 +753,32 @@ textarea::placeholder {
   color: var(--faded);
 }
 
+@media (pointer: coarse) {
+  #choose,
+  #clear {
+    min-height: 44px;
+  }
+}
+
 #examine {
+  display: block;
   width: 100%;
   min-height: 3rem;
+  border-width: 2px 0 0;
+  /* A long repository keeps to one line. */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#examine:active {
+  translate: none;
+}
+
+/* The box cuts off what stands out, so the ring goes inside. */
+#examine:focus-visible {
+  outline-color: var(--stone);
+  outline-offset: -7px;
 }
 
 /* Wide enough for "Copying was blocked", so the neighbours never move. */
@@ -857,7 +933,6 @@ textarea::placeholder {
 }
 
 .words .problem {
-  min-height: 0;
   padding-bottom: 0;
 }
 
@@ -1607,7 +1682,7 @@ dialog canvas {
 
   /* The crow needs some sky. */
   .intake {
-    padding-top: clamp(2.2rem, 7.5vw, 3.6rem);
+    padding-top: clamp(2.6rem, 7.5vw, 3.6rem);
   }
 
   /* Two corners, two switches. The one for the weather is in the footer. */
@@ -1642,6 +1717,97 @@ dialog canvas {
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+}
+
+/* The first screen fits into the window, from the crow to the footer. First for most laptops, then for low ones. */
+@media (min-width: 34.01rem) and (max-height: 50rem) {
+  .intake {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 34rem) minmax(0, 1fr);
+  }
+
+  .slab-body {
+    padding: 0 2.6rem 1rem;
+  }
+
+  #title {
+    font-size: 3.6rem;
+  }
+
+  .lead {
+    margin: 0.4rem auto 0.7rem;
+    font-size: 1.2rem;
+  }
+
+  .tries {
+    margin: 0.5rem 0 0.25rem;
+  }
+
+  .yard {
+    padding-bottom: 0.75rem;
+  }
+}
+
+@media (min-width: 34.01rem) and (max-height: 46.5rem) {
+  #title {
+    font-size: 3rem;
+  }
+
+  .lead {
+    max-width: none;
+    margin: 0.3rem -1rem 0.5rem;
+    font-size: 1.1rem;
+  }
+
+  .fine {
+    font-size: 0.95rem;
+    line-height: 1.3;
+  }
+
+  .slab-body {
+    padding-bottom: 0.8rem;
+  }
+}
+
+@media (min-width: 60.01rem) and (max-height: 43.5rem) {
+  .intake {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 32.5rem) minmax(0, 1fr);
+    padding-top: 2.8rem;
+  }
+
+  .slab-body {
+    padding: 0 2.1rem 0.6rem;
+  }
+
+  .slab #title {
+    margin-top: -0.35rem;
+  }
+
+  textarea {
+    height: calc(0.6rem + 2 * 1.45rem);
+  }
+
+  .intake .tree {
+    width: min(100%, 21rem);
+  }
+
+  main:has(#intake:not([hidden])) + footer {
+    padding: 0;
+    line-height: 1.2;
+  }
+
+  main:has(#intake:not([hidden])) + footer .link-button {
+    min-height: 2.2rem;
+  }
+}
+
+@media (min-width: 34.01rem) and (max-width: 60rem) and (max-height: 50rem) {
+  .intake {
+    grid-template-columns: minmax(0, 34rem);
+  }
+
+  main:has(#intake:not([hidden])) + footer {
+    padding-block: 0 0.5rem;
   }
 }
 

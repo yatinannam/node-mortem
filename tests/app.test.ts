@@ -80,9 +80,22 @@ function drop(...dropped: [name: string, content: string][]): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 20));
 }
 
-function examine(content: string): void {
+/** Copies text, files or both, and pastes them. Returns whether the browser would still insert the text. */
+function pasteInto(target: EventTarget, text: string, ...copied: File[]): boolean {
+  const event = new Event('paste', { bubbles: true, cancelable: true });
+  Object.assign(event, { clipboardData: { files: copied, getData: () => text } });
+  return target.dispatchEvent(event);
+}
+
+function type(content: string): void {
   box().value = content;
-  $('#form').dispatchEvent(new Event('submit', { cancelable: true }));
+  box().dispatchEvent(new Event('input'));
+}
+
+const press = () => $('#form').dispatchEvent(new Event('submit', { cancelable: true }));
+function examine(content: string): void {
+  type(content);
+  press();
 }
 
 /** happy-dom changes the address but keeps no list of entries, so this one does. */
@@ -179,7 +192,7 @@ it('explains what is wrong with a link, and stays on the first screen', async ()
   await vi.waitFor(() => expect(text('#problem')).toContain('There is no package.json at that address'));
   expect($('#intake').hidden).toBe(false);
   expect(box().getAttribute('aria-invalid')).toBe('true');
-  expect(text('#examine')).toBe('Examine dependencies');
+  expect(text('#examine')).toBe('Examine a/missing');
 
   files['a/mono/HEAD/package.json'] = '{"private":true}';
   examine('a/mono');
@@ -188,6 +201,86 @@ it('explains what is wrong with a link, and stays on the first screen', async ()
   examine('lodash');
   await vi.waitFor(() => expect(text('#problem')).toContain('Paste a whole package.json, or a GitHub link'));
   expect(requests.some((url) => url.includes('deps.dev'))).toBe(false);
+});
+
+describe('the box', () => {
+  beforeEach(() => type(''));
+
+  it('says what the button is about to examine', () => {
+    expect(text('#examine')).toBe('Examine dependencies');
+    type(pack('a', 'b'));
+    expect(text('#examine')).toBe('Examine 2 packages');
+    expect(text('#box-status')).toBe('2 packages found');
+    type('https://github.com/facebook/react');
+    expect(text('#examine')).toBe('Examine facebook/react');
+    expect(text('#box-status')).toBe('');
+    type('{"dependencies":');
+    expect(text('#examine')).toBe('Examine dependencies');
+  });
+
+  it('offers to clear only what is there', () => {
+    expect($('#clear').hidden).toBe(true);
+    expect($('#drop-hint').hidden).toBe(false);
+    type(pack('a'));
+    expect($('#clear').hidden).toBe(false);
+    expect($('#drop-hint').hidden).toBe(true);
+    $('#clear').click();
+    expect(box().value).toBe('');
+    expect(document.activeElement).toBe(box());
+    expect($('#clear').hidden).toBe(true);
+    expect(text('#examine')).toBe('Examine dependencies');
+  });
+
+  it('forgets what was wrong once the text changes', async () => {
+    examine('hello there');
+    expect(text('#problem')).toContain('Paste a whole package.json');
+    expect(box().getAttribute('aria-invalid')).toBe('true');
+    type('hello');
+    expect(text('#problem')).toBe('');
+    expect(box().getAttribute('aria-invalid')).toBe('false');
+    examine('hello there');
+    $('#clear').click();
+    expect(text('#problem')).toBe('');
+  });
+
+  it('takes text that is pasted anywhere on the first screen', () => {
+    expect(pasteInto(document.body, pack('a', 'b'))).toBe(false);
+    expect(box().value).toBe(pack('a', 'b'));
+    expect(text('#examine')).toBe('Examine 2 packages');
+    expect(document.activeElement).toBe(box());
+  });
+
+  it('leaves a paste into the box to the browser, and one without text alone', () => {
+    expect(pasteInto(box(), pack('a'))).toBe(true);
+    expect(pasteInto(document.body, '')).toBe(true);
+    expect(box().value).toBe('');
+  });
+
+  it('does not take text behind a dialog or in the yard', async () => {
+    const rules = $<HTMLDialogElement>('#rules');
+    rules.showModal();
+    expect(pasteInto(document.body, pack('a'))).toBe(true);
+    rules.close();
+    examine(pack('b'));
+    await settled();
+    expect(pasteInto(document.body, pack('a'))).toBe(true);
+    expect(box().value).toBe(pack('b'));
+  });
+
+  it.each([
+    ['into the box', () => box()],
+    ['next to it', () => document.body],
+  ])('examines a file that was copied, not its name, when pasted %s', async (_, target) => {
+    expect(pasteInto(target(), 'package.json', new File([pack('copied')], 'package.json'))).toBe(false);
+    expect(box().value).toBe('');
+    await vi.waitFor(() => expect(names()).toEqual(['copied']));
+    expect(box().value).toBe(pack('copied'));
+  });
+
+  it('prefers the text when an office program adds a picture', () => {
+    expect(pasteInto(document.body, 'facebook/react', new File([''], 'image.png', { type: 'image/png' }))).toBe(false);
+    expect(box().value).toBe('facebook/react');
+  });
 });
 
 it('comes back to the first screen when nothing can be looked up', async () => {
@@ -234,7 +327,7 @@ describe('while an examination runs', () => {
   it('stays on the first screen after leaving', async () => {
     $('#another').click();
     open();
-    await vi.waitFor(() => expect(text('#examine')).toBe('Examine dependencies'));
+    await vi.waitFor(() => expect(text('#examine')).toBe('Examine 1 package'));
     expect($('#yard').hidden).toBe(true);
     expect(names()).toEqual([]);
     expect(text('#problem')).toBe('');
@@ -246,13 +339,13 @@ describe('while an examination runs', () => {
     open();
     await vi.waitFor(() => expect(names()).toEqual(['dropped']));
     expect(text('#origin')).toBe('package.json');
-    expect(text('#examine')).toBe('Examine dependencies');
+    expect(text('#examine')).toBe('Examine 1 package');
     expect(requests.some((url) => url.includes('middle'))).toBe(false);
   });
 
   it('ignores a second press of the button', async () => {
     const before = entries.length;
-    examine(pack('slow'));
+    press();
     open();
     await vi.waitFor(() => expect(names()).toEqual(['slow']));
     expect(entries.length).toBe(before);
@@ -305,7 +398,7 @@ describe('while a file is fetched from GitHub', () => {
 
   it('stops when the text changes, and takes the new one', async () => {
     box().dispatchEvent(new Event('input'));
-    expect(text('#examine')).toBe('Examine dependencies');
+    expect(text('#examine')).toBe('Examine a/slow');
     examine(pack('typed'));
     await vi.waitFor(() => expect(names()).toEqual(['typed']));
     expect(text('#problem')).toBe('');
