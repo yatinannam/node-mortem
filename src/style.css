@@ -9,6 +9,9 @@
   --sans: 'Alegreya Sans', 'Gill Sans', system-ui, sans-serif;
   --page: min(100% - 2.5rem, 78rem);
   --gap: 1.75rem;
+  /* Where the ground line sits in grass.svg, measured from the bottom. */
+  --soil: 13px;
+  --settle: cubic-bezier(0.23, 1, 0.32, 1);
   color-scheme: light;
 }
 
@@ -23,6 +26,12 @@ html {
   color: var(--ink);
   font: 400 1.125rem/1.45 var(--sans);
   scroll-behavior: smooth;
+}
+
+/* Ground lines run past the page. Both are needed, or the window takes the rule over and still scrolls. */
+html,
+body {
+  overflow-x: clip;
 }
 
 body,
@@ -50,7 +59,7 @@ h3 {
 }
 
 h2 {
-  font-size: 2.25rem;
+  font-size: clamp(1.7rem, 5vw, 2.25rem);
   line-height: 1.15;
 }
 
@@ -60,17 +69,102 @@ a {
   text-underline-offset: 0.18em;
 }
 
-a:hover {
-  text-decoration-thickness: 2px;
-}
-
 :focus-visible {
   outline: 3px solid var(--madder);
   outline-offset: 3px;
 }
 
 [hidden] {
-  display: none;
+  display: none !important;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Drawings */
+
+svg path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.stone-cap {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.stone-cap .outline {
+  fill: var(--stone);
+  stroke-width: 2;
+  stroke-linecap: butt;
+}
+
+.stone-cap .solid {
+  fill: var(--ink);
+  stroke: none;
+}
+
+.sides {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.sides .edge {
+  stroke-width: 2;
+  stroke-linecap: butt;
+}
+
+.slab-body,
+.stone-body {
+  position: relative;
+  z-index: 0;
+  /* Overlaps the cap by a hair, so no gap shows between them. */
+  margin-top: -1px;
+  background: var(--stone);
+}
+
+.miniature {
+  display: block;
+  overflow: visible;
+}
+
+.miniature path {
+  fill: var(--stone);
+}
+
+.miniature-dead path {
+  fill: var(--ink);
+}
+
+.miniature-dying {
+  rotate: -5deg;
+  transform-origin: 50% 100%;
+}
+
+.miniature-dying path {
+  stroke: var(--madder);
+  stroke-width: 2;
+}
+
+.miniature-unmarked path {
+  stroke-dasharray: 3 3;
 }
 
 /* The yard: one large blank stone waiting for its inscription */
@@ -80,17 +174,20 @@ a:hover {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 36rem) minmax(0, 1fr);
   align-items: end;
-  padding: 2rem 1.25rem 0;
+  padding: 1rem 1.25rem 0;
   overflow: hidden;
 }
 
 .yard::after,
-.grave::after {
+.plots::after,
+.grave::after,
+.footstone::after {
   content: '';
   position: absolute;
   bottom: 0;
   height: 26px;
   background: url('./grass.svg') repeat-x left bottom;
+  pointer-events: none;
 }
 
 .yard::after {
@@ -102,15 +199,17 @@ a:hover {
   justify-self: end;
   width: min(100%, 25rem);
   margin-right: -1.5rem;
-  padding-bottom: 13px;
+  padding-bottom: var(--soil);
 }
 
 .willow {
   display: block;
   width: 100%;
-  fill: none;
-  stroke: var(--ink);
-  stroke-linecap: round;
+  aspect-ratio: 330 / 480;
+}
+
+.willow path {
+  vector-effect: none;
 }
 
 .willow .strands {
@@ -125,74 +224,45 @@ a:hover {
 .slab {
   grid-column: 2;
   position: relative;
-  padding-bottom: 13px;
+  padding-bottom: var(--soil);
 }
 
-.stone-cap {
-  display: block;
-  width: 100%;
-  height: auto;
-  overflow: visible;
-  margin-bottom: -1px;
-}
-
-.stone-cap path {
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 1.4;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-}
-
-.stone-cap .outline {
-  fill: var(--stone);
-  stroke-width: 2;
-  stroke-linecap: butt;
-}
-
-.stone-cap .solid {
-  fill: var(--ink);
-  stroke: none;
-}
-
-.slab-body,
-.stone-body {
-  background: var(--stone);
-  border-inline: 2px solid var(--ink);
-  /* Centres the border on the edge of the cap above it. */
-  margin-inline: -1px;
+/* Reserves the room before the script draws the cap. */
+.slab-cap {
+  aspect-ratio: 300 / 90;
 }
 
 .slab-body {
-  padding: 0.25rem clamp(1.25rem, 6vw, 3.5rem) 2.5rem;
+  padding: 0 clamp(1.25rem, 6vw, 3.5rem) 2.25rem;
 }
 
 h1 {
-  font-size: clamp(2.6rem, 11.5vw, 4.5rem);
+  position: relative;
+  margin-top: -0.12em;
+  font-size: clamp(1.9rem, 11.5vw, 4.5rem);
   line-height: 1;
   text-align: center;
 }
 
 .lead {
   max-width: 26rem;
-  margin: 0.75rem auto 1.75rem;
+  margin: 0.6rem auto 1.1rem;
   font-size: 1.3rem;
-  line-height: 1.35;
+  line-height: 1.3;
   text-align: center;
   text-wrap: balance;
 }
 
 label {
   display: block;
-  margin-bottom: 0.4rem;
+  margin-bottom: 0.35rem;
   font-weight: 700;
 }
 
 textarea {
   display: block;
   width: 100%;
-  padding: 0.8rem 1rem;
+  padding: 0.7rem 0.9rem;
   border: 2px solid var(--ink);
   border-radius: 0;
   background: #fff;
@@ -202,8 +272,15 @@ textarea {
 }
 
 textarea::placeholder {
-  color: var(--faded);
+  color: #66727b;
+  font-family: var(--sans);
+  font-size: 1.125rem;
   opacity: 1;
+}
+
+.dropping textarea {
+  outline: 3px dashed var(--madder);
+  outline-offset: 4px;
 }
 
 .problem:not(:empty) {
@@ -221,24 +298,48 @@ textarea::placeholder {
 }
 
 .button {
-  padding: 0.6rem 1.25rem 0.7rem;
+  min-height: 2.75rem;
+  padding: 0.55rem 1.25rem 0.65rem;
   border: 2px solid var(--ink);
+  border-radius: 0;
   background: var(--ink);
   color: var(--stone);
   font: 700 1.125rem/1.2 var(--sans);
   cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
 }
 
-.button:hover {
-  background: var(--stone);
+.button-plain {
+  background: transparent;
   color: var(--ink);
 }
 
-.button:disabled {
-  background: var(--faded);
+.button:active,
+.link-button:active,
+.filter:active {
+  translate: 0 1px;
+}
+
+.button:disabled,
+.button[aria-disabled='true'] {
   border-color: var(--faded);
+  background: var(--faded);
   color: var(--stone);
   cursor: default;
+}
+
+#examine {
+  min-width: 13.2rem;
+}
+
+#copy-list {
+  min-width: 13.4rem;
+}
+
+#share-copy {
+  min-width: 8.6rem;
 }
 
 .link-button {
@@ -253,73 +354,225 @@ textarea::placeholder {
   cursor: pointer;
 }
 
+.link-button[aria-disabled='true'] {
+  color: var(--faded);
+  cursor: default;
+}
+
 .fine {
-  margin-top: 1rem;
+  margin-top: 0.9rem;
   color: var(--faded);
   font-size: 1rem;
+  line-height: 1.4;
+}
+
+.legend {
+  display: grid;
+  grid-column: 3;
+  grid-template-columns: repeat(3, minmax(0, 6.25rem));
+  gap: 0.9rem;
+  align-items: end;
+  padding: 0 0 var(--soil) 2.25rem;
+}
+
+.legend a {
+  display: grid;
+  place-items: center;
+  font: 1.3rem/1 var(--serif);
+  text-decoration-color: transparent;
+}
+
+.legend a > * {
+  grid-area: 1 / 1;
+}
+
+.legend .miniature {
+  width: 100%;
+}
+
+.legend span {
+  z-index: 1;
+  padding-top: 0.4rem;
+}
+
+.legend [data-stone='dead'] {
+  color: var(--stone);
+}
+
+.legend [data-stone='dying'] {
+  margin-bottom: -0.25rem;
+  color: var(--madder);
+  rotate: -4deg;
+}
+
+.legend .miniature-dying {
+  rotate: none;
+}
+
+/* The plan: every package at a glance */
+
+main {
+  width: var(--page);
+  min-height: 100svh;
+  margin-inline: auto;
+}
+
+.plan {
+  padding-top: 2.5rem;
+  scroll-margin-top: 0;
+}
+
+#summary {
+  outline: none;
+}
+
+#share-send:not([hidden]) + #share-download {
+  background: transparent;
+  color: var(--ink);
+}
+
+/* A fixed height, so the plots never move while names pass through here. */
+.plan-line {
+  height: 1.45em;
+  margin-top: 0.35rem;
+  overflow: hidden;
+  color: var(--faded);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plots {
+  --plot-height: 80px;
+
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(2.9rem, 1fr));
+  grid-auto-rows: var(--plot-height);
+  max-width: 100%;
+  margin: 0.75rem 0 1.75rem;
+}
+
+.plots::after {
+  inset-inline: -100vw;
+  bottom: -12px;
+}
+
+.plots li,
+.plots a,
+.plots a span {
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  height: 100%;
+}
+
+/* Together the borders make a ground line under every row. */
+.plots li {
+  position: relative;
+  border-bottom: 1.5px solid var(--ink);
+}
+
+.plots a {
+  width: 100%;
+}
+
+/* Stones come up from behind the ground line. */
+.plots a span {
+  width: 100%;
+  clip-path: inset(-0.5rem -0.5rem 0 -0.5rem);
+}
+
+.plots svg {
+  width: 2.3rem;
+}
+
+.stub path {
+  stroke: var(--faded);
+  stroke-dasharray: 3 4;
+}
+
+.read .stub path {
+  fill: var(--stone);
+  stroke: var(--ink);
+  stroke-dasharray: none;
+}
+
+.plots a:focus-visible {
+  outline-offset: -2px;
+}
+
+.plan .actions {
+  margin-top: 2rem;
 }
 
 /* Results */
 
-main {
-  width: var(--page);
-  margin-inline: auto;
-}
-
-.progress:not(:empty) {
-  padding: 2.5rem 0;
-  font: 1.5rem/1.3 var(--serif);
-}
-
 #results {
-  padding-top: 3.5rem;
-}
-
-#summary {
-  scroll-margin-top: 1.5rem;
-  outline: none;
+  padding-top: 2.5rem;
 }
 
 .skipped:not(:empty) {
   max-width: 70ch;
-  margin-top: 0.75rem;
+  margin-bottom: 0.75rem;
   color: var(--faded);
   overflow-wrap: anywhere;
 }
 
 .toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem 2rem;
-  align-items: center;
-  justify-content: space-between;
-  margin: 1.5rem 0 3rem;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin-bottom: 2.25rem;
+  background: var(--paper);
+}
+
+/* The band reaches both edges of the window. */
+.toolbar::before {
+  content: '';
+  position: absolute;
+  inset: 0 -100vw;
+  z-index: -1;
+  border-bottom: 1px solid var(--ink);
+  background: var(--paper);
 }
 
 .filters {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1.5rem;
+  gap: 1.75rem;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .filter {
-  min-height: 2.75rem;
-  padding: 0;
+  display: flex;
+  flex: none;
+  gap: 0.4rem;
+  align-items: center;
+  min-height: 3.1rem;
+  padding: 0.2rem 0 0;
   border: 0;
-  border-bottom: 3px solid transparent;
+  border-bottom: 4px solid transparent;
   background: none;
   color: var(--ink);
   font: 400 1.2rem/1.2 var(--sans);
   cursor: pointer;
 }
 
+.filter:focus-visible {
+  outline-offset: -3px;
+}
+
+.filter .miniature {
+  width: 1.05rem;
+}
+
+.filter .miniature path {
+  stroke-width: 1.2;
+}
+
 .filter span {
   color: var(--faded);
   font-variant-numeric: tabular-nums;
-}
-
-.filter:hover:enabled {
-  border-bottom-color: var(--faded);
 }
 
 .filter[aria-pressed='true'] {
@@ -332,32 +585,45 @@ main {
   cursor: default;
 }
 
+.filter:disabled .miniature {
+  opacity: 0.45;
+}
+
 /* Stones share one ground line per row */
 
 .graves {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr));
-  gap: 3.5rem var(--gap);
+  gap: 2.75rem var(--gap);
   align-items: end;
 }
 
-.grave {
+.grave,
+.footstone {
   position: relative;
   min-width: 0;
-  padding-bottom: 13px;
+  padding-bottom: var(--soil);
+  scroll-margin-top: 5rem;
 }
 
-.grave::after {
+.grave::after,
+.footstone::after {
   inset-inline: calc(var(--gap) / -2);
 }
 
-/* Hides whatever is below ground */
+.grave:last-child::after,
+.footstone:last-child::after {
+  right: -100vw;
+}
+
+/* Hides whatever is below ground. */
 .plot {
+  display: flow-root;
   clip-path: inset(-3rem -1rem 0 -1rem);
 }
 
 .stone-body {
-  padding: 0.5rem 1.4rem 2.25rem;
+  padding: 0.4rem 1.4rem 2rem;
   text-align: center;
 }
 
@@ -367,22 +633,19 @@ main {
   overflow-wrap: anywhere;
 }
 
-.stone-body h3 a {
+.stone-body h3 a,
+.footstone a {
   text-decoration-color: transparent;
 }
 
-.stone-body h3 a:hover {
-  text-decoration-color: currentColor;
-}
-
 .years {
-  margin-top: 0.15rem;
+  margin-top: 0.1rem;
   color: var(--faded);
   font: 1.15rem/1.3 var(--serif);
 }
 
 .status {
-  margin-top: 0.9rem;
+  margin-top: 0.7rem;
   font: 1.5rem/1.2 var(--serif);
 }
 
@@ -396,35 +659,54 @@ main {
 }
 
 .cause {
-  margin-top: 0.3rem;
+  margin-top: 0.25rem;
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
 
+.cause-long {
+  text-align: left;
+}
+
 .facts {
-  margin-top: 1rem;
-  padding-top: 0.9rem;
+  margin-top: 0.9rem;
+  padding-top: 0.8rem;
   border-top: 1px solid var(--ink);
   text-align: left;
 }
 
+.facts div {
+  display: grid;
+  grid-template-columns: 4.9rem minmax(0, 1fr);
+  gap: 0.6rem;
+}
+
 .facts div + div {
-  margin-top: 0.5rem;
+  margin-top: 0.3rem;
 }
 
 .facts dt {
   color: var(--faded);
-  font-size: 1rem;
-  line-height: 1.25;
 }
 
 .facts dd {
   overflow-wrap: anywhere;
 }
 
+.facts .act dt {
+  color: var(--ink);
+}
+
+.facts .act dt,
+.facts .act a,
+.facts strong {
+  font-weight: 700;
+}
+
 .notes {
-  margin-top: 0.9rem;
+  margin-top: 0.8rem;
   font-size: 1rem;
+  line-height: 1.4;
   text-align: left;
   overflow-wrap: anywhere;
 }
@@ -434,53 +716,75 @@ main {
 }
 
 .notes li + li {
-  margin-top: 0.5rem;
+  margin-top: 0.4rem;
 }
 
 .grave-dying .stone {
-  transform: rotate(-1.4deg);
+  margin-bottom: -0.6rem;
+  rotate: -1.4deg;
   transform-origin: 50% 100%;
 }
 
 .grave-dying .stone-body {
-  padding-bottom: 2.75rem;
-  margin-bottom: -0.5rem;
+  padding-bottom: 2.6rem;
 }
 
-.grave-unmarked .stone-cap .outline {
+.grave-unmarked .outline,
+.grave-unmarked .edge {
   stroke-dasharray: 7 5;
 }
 
-.grave-unmarked .stone-body {
-  border-inline-style: dashed;
+.healthy-title {
+  margin: 4rem 0 1.5rem;
+  font-size: 1.6rem;
 }
 
-/* The one set piece: stones rise when the verdicts arrive */
-
-.rising .stone {
-  animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+.graves:empty + .healthy-title {
+  margin-top: 0;
 }
 
-@keyframes rise {
+.footstones {
+  --gap: 1.25rem;
+
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.75rem, 1fr));
+  gap: 1.75rem var(--gap);
+  align-items: end;
+}
+
+.footstone .stone-body {
+  display: grid;
+  padding: 0 0.6rem 0.9rem;
+  font: 1.25rem/1.15 var(--serif);
+  overflow-wrap: anywhere;
+}
+
+.footstone time {
+  color: var(--faded);
+  font: 1rem/1.3 var(--sans);
+}
+
+/* A stone chosen on the plan */
+.found .outline,
+.found .edge {
+  stroke: var(--madder);
+  stroke-width: 4;
+}
+
+.found .stone {
+  animation: nudge 0.45s var(--settle);
+}
+
+@keyframes nudge {
   from {
-    translate: 0 100%;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
-  .rising .stone {
-    animation: none;
+    translate: 0 0.6rem;
   }
 }
 
 /* Rules and footer */
 
 .rules {
-  max-width: 46rem;
+  max-width: 48rem;
   padding: 5rem 0 3rem;
 }
 
@@ -490,13 +794,23 @@ main {
 
 .rules dl div {
   display: grid;
-  grid-template-columns: 6.5rem 1fr;
+  grid-template-columns: 10rem 1fr;
   gap: 1rem;
-  padding: 0.6rem 0;
+  align-items: center;
+  padding: 0.75rem 0;
+  scroll-margin-top: 5rem;
 }
 
 .rules dt {
+  display: grid;
+  grid-template-columns: 2.1rem 1fr;
+  gap: 0.9rem;
+  align-items: end;
   font: 1.5rem/1.1 var(--serif);
+}
+
+.rules .miniature {
+  width: 100%;
 }
 
 footer {
@@ -506,12 +820,35 @@ footer {
   color: var(--faded);
 }
 
+/* Share dialog */
+
 dialog {
   width: min(100% - 1.5rem, 52rem);
   padding: 1.5rem;
   border: 2px solid var(--ink);
   background: var(--stone);
   color: var(--ink);
+  opacity: 0;
+  translate: 0 8px;
+  transition:
+    opacity 140ms ease,
+    translate 140ms ease,
+    display 140ms allow-discrete,
+    overlay 140ms allow-discrete;
+}
+
+dialog[open] {
+  opacity: 1;
+  translate: 0 0;
+  transition-duration: 200ms;
+  transition-timing-function: var(--settle);
+}
+
+@starting-style {
+  dialog[open] {
+    opacity: 0;
+    translate: 0 8px;
+  }
 }
 
 dialog::backdrop {
@@ -524,6 +861,49 @@ dialog canvas {
   height: auto;
   margin-top: 1rem;
   border: 1px solid var(--ink);
+}
+
+/* Only where a pointer can hover, so nothing stays lit after a tap */
+
+@media (hover: hover) {
+  a:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  .stone-body h3 a:hover,
+  .footstone a:hover {
+    text-decoration-color: currentColor;
+  }
+
+  .legend a:hover {
+    text-decoration-color: currentColor;
+  }
+
+  /* Grows out of the ground, so no gap opens below it. */
+  .plots a:hover .miniature {
+    scale: 1.12;
+    transform-origin: 50% 100%;
+  }
+
+  .button:not(:disabled, [aria-disabled='true']):hover {
+    background: var(--stone);
+    color: var(--ink);
+  }
+
+  .button-plain:not(:disabled):hover {
+    background: var(--ink);
+    color: var(--stone);
+  }
+
+  .filter:enabled:not([aria-pressed='true']):hover {
+    border-bottom-color: var(--faded);
+  }
+}
+
+@media (max-width: 84rem) {
+  .legend {
+    display: none;
+  }
 }
 
 @media (max-width: 60rem) {
@@ -542,8 +922,74 @@ dialog canvas {
 }
 
 @media (max-width: 34rem) {
+  .plan-line {
+    height: 2.9em;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .plots {
+    --plot-height: 70px;
+
+    grid-template-columns: repeat(auto-fill, minmax(2.5rem, 1fr));
+  }
+
+  .plots svg {
+    width: 2rem;
+  }
+
+  /* Room for the longest headline, so the plan holds still when the verdicts arrive. */
+  #summary {
+    min-height: 2.3em;
+  }
+
   .rules dl div {
     grid-template-columns: 1fr;
-    gap: 0.15rem;
+    gap: 0.4rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .found .stone {
+    animation: none;
+  }
+
+  dialog,
+  dialog[open] {
+    transition: none;
+  }
+}
+
+/* High contrast: drawings follow the visitor's colours, and one filter still looks pressed */
+@media (forced-colors: active) {
+  svg path {
+    stroke: CanvasText;
+  }
+
+  .stone-cap .outline,
+  .miniature path {
+    fill: Canvas;
+  }
+
+  .stone-cap .solid,
+  .miniature-dead path {
+    fill: CanvasText;
+  }
+
+  /* The label is engraved on this one, so it cannot be solid. */
+  .legend .miniature-dead path {
+    fill: Canvas;
+  }
+
+  .filter {
+    border-bottom-color: Canvas;
+  }
+
+  .filter[aria-pressed='true'] {
+    border-bottom-color: Highlight;
   }
 }

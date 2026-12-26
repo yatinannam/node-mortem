@@ -1,13 +1,24 @@
-import { recordOf, type Records } from './classify.ts';
+import { fullYears, isMalware, lacksAdvisories, recordOf, type Records } from './classify.ts';
 import type { Facts, Source, Verdict } from './types.ts';
+import { compareVersions } from './version.ts';
 
 export interface Note {
   text: string;
   links?: Source[];
 }
 
+/** Advice to replace the lowest version the pasted range allows with the latest one. */
+export interface Raise {
+  to: string;
+  major: boolean;
+  /** The latest version can be the lower one, after a bad release was withdrawn. */
+  isLower: boolean;
+  reason: string;
+}
+
 export interface Epitaph {
   cause: string;
+  raise?: Raise;
   notes: Note[];
 }
 
@@ -23,8 +34,9 @@ function monthsBetween(date: string, now: Date): number {
 }
 
 export function ago(date: string, now: Date): string {
+  const years = fullYears(date, now);
+  if (years >= 1) return `${plural(years, 'year')} ago`;
   const months = monthsBetween(date, now);
-  if (months >= 12) return `${plural(Math.floor(months / 12), 'year')} ago`;
   if (months >= 1) return `${plural(months, 'month')} ago`;
   const days = Math.floor((now.getTime() - Date.parse(date)) / 86_400_000);
   return days < 1 ? 'today' : `${plural(days, 'day')} ago`;
@@ -45,10 +57,15 @@ function causeOf(facts: Facts, verdict: Verdict, now: Date, records: Records): s
     return 'Not on the public npm registry. It may be private, renamed or misspelled.';
   }
   if (facts.record === 'failed') return 'The lookup failed. Try again in a minute.';
-  if (facts.record === 'no-history' || !facts.lastRelease) return 'On npm, but no release history is available yet.';
+  if (facts.record === 'no-history') return 'On npm, but no release history is available yet.';
 
-  const quietFor = `No release for ${plural(Math.floor(monthsBetween(facts.lastRelease, now) / 12), 'year')}`;
+  // Without a date no rule about time can apply, so the wording below is not used either.
+  const quietFor = `No release for ${plural(facts.lastRelease ? fullYears(facts.lastRelease, now) : 0, 'year')}`;
   switch (verdict.causes[0]) {
+    case 'malware':
+      return 'The latest version is reported as malware. Remove it, and check any machine that installed it.';
+    case 'removed':
+      return 'npm removed the original package and holds its name with a placeholder.';
     case 'deprecated':
       return quote(facts.deprecationReason);
     case 'retired':
@@ -62,44 +79,61 @@ function causeOf(facts: Facts, verdict: Verdict, now: Date, records: Records): s
         ? `${quietFor} and no known vulnerabilities. It may simply be finished.`
         : `${quietFor}. It may simply be finished.`;
     default:
-      return 'Released within the last two years.';
+      return facts.lastRelease ? 'Released within the last two years.' : 'npm gives no release dates for it.';
   }
+}
+
+/** Problems of the lowest allowed version that the latest version does not have. */
+function floorTrouble({ latest, floor, latestAdvisories, floorAdvisories }: Facts): string | undefined {
+  if (!latest || !floor || !latestAdvisories || !floorAdvisories) return undefined;
+  const fixed = floorAdvisories.filter((id) => !latestAdvisories.includes(id));
+  if (fixed.some(isMalware)) return 'is reported as malware.';
+  return fixed.length ? `has ${vulnerabilities(fixed.length)} that ${latest} does not.` : undefined;
+}
+
+function raiseOf(facts: Facts, verdict: Verdict): Raise | undefined {
+  const trouble = floorTrouble(facts);
+  if (!trouble || !facts.floor || !facts.latest || verdict.status === 'dead') return undefined;
+  const isLower = compareVersions(facts.latest, facts.floor) < 0;
+  const major = !isLower && facts.floor.split('.')[0] !== facts.latest.split('.')[0];
+  return { to: facts.latest, major, isLower, reason: `${facts.floor} ${trouble}` };
 }
 
 function notesOf(facts: Facts, verdict: Verdict, records: Records): Note[] {
   if (facts.record !== 'found') return [];
   const notes: Note[] = [];
   const record = recordOf(records, facts.name);
-  const { latestAdvisories: latest, floorAdvisories: floor } = facts;
+  const malware = facts.latestAdvisories?.filter(isMalware) ?? [];
+  const vulnerable = facts.latestAdvisories?.filter((id) => !isMalware(id)) ?? [];
+  const trouble = floorTrouble(facts);
 
+  if (malware.length) notes.push({ text: 'Report:', links: advisoryLinks(malware) });
   if (verdict.causes[0] === 'retired' && record?.retired) {
     notes.push({ text: 'Announced by its maintainers.', links: [{ text: 'Source', url: record.retired.url }] });
   }
   if (record?.note) notes.push({ text: record.note.text, links: [{ text: 'Source', url: record.note.url }] });
   if (verdict.causes.indexOf('archived') > 0) notes.push({ text: 'Its GitHub repository is also archived.' });
   if (facts.archive === 'gone') notes.push({ text: 'GitHub cannot find the repository it names.' });
-  if (latest?.length) {
+  if (vulnerable.length) {
     const text =
       verdict.causes[0] === 'vulnerable'
         ? 'Advisories:'
-        : `The latest version has ${vulnerabilities(latest.length)}:`;
-    notes.push({ text, links: advisoryLinks(latest) });
+        : `The latest version has ${vulnerabilities(vulnerable.length)}:`;
+    notes.push({ text, links: advisoryLinks(vulnerable) });
   }
-  if (latest && floor && facts.floor && facts.latest) {
-    const fixed = floor.filter((id) => !latest.includes(id));
-    if (fixed.length) {
-      const text = `Your range allows ${facts.floor}, which has ${vulnerabilities(fixed.length)} that ${facts.latest} does not.`;
-      notes.push({ text });
-    }
+  if (trouble && verdict.status === 'dead') notes.push({ text: `Your range allows ${facts.floor}, which ${trouble}` });
+  if (!facts.latestAdvisories) notes.push({ text: 'Known vulnerabilities not checked. OSV gave no full answer.' });
+  else if (lacksAdvisories(facts)) {
+    notes.push({ text: `Known vulnerabilities of ${facts.floor} not checked. OSV gave no full answer.` });
   }
-  if (!latest) notes.push({ text: 'Known vulnerabilities not checked. OSV did not answer.' });
   if (facts.archive === 'unchecked') {
-    notes.push({ text: 'Archive status not checked. GitHub allows 60 lookups an hour, so try later.' });
+    notes.push({ text: 'Archive status not checked. GitHub allows 60 lookups an hour, so it may work later.' });
   }
   return notes;
 }
 
 /** Puts a verdict into words. Never states the result of a check that did not run. */
 export function epitaph(facts: Facts, verdict: Verdict, now: Date, records: Records): Epitaph {
-  return { cause: causeOf(facts, verdict, now, records), notes: notesOf(facts, verdict, records) };
+  const raise = raiseOf(facts, verdict);
+  return { cause: causeOf(facts, verdict, now, records), ...(raise && { raise }), notes: notesOf(facts, verdict, records) };
 }

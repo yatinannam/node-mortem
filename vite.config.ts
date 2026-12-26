@@ -2,7 +2,7 @@
 import { defineConfig, type Plugin } from 'vite';
 
 // The browser itself enforces the promise on the page: no other host can be called.
-const policy = [
+export const policy = [
   "default-src 'none'",
   "script-src 'self'",
   "style-src 'self'",
@@ -13,7 +13,7 @@ const policy = [
   'connect-src https://api.deps.dev https://registry.npmjs.org https://api.npmjs.org https://api.osv.dev https://api.github.com',
 ].join('; ');
 
-const contentSecurityPolicy: Plugin = {
+export const contentSecurityPolicy = {
   name: 'content-security-policy',
   apply: 'build',
   transformIndexHtml: () => [
@@ -23,7 +23,7 @@ const contentSecurityPolicy: Plugin = {
       injectTo: 'head-prepend',
     },
   ],
-};
+} satisfies Plugin;
 
 export default defineConfig({
   base: '/node-mortem/',

@@ -8,12 +8,20 @@ export class HttpError extends Error {
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+let clock: AbortSignal | undefined;
+
+/** Sets the signal that ends all requests of the current examination, however many are left. */
+export function startClock(signal: AbortSignal | undefined): void {
+  clock = signal;
+}
+
 /** Fetches JSON. Resolves to undefined for 404. Retries when the server is busy or unreachable. */
 export async function getJson<T>(url: string, init: RequestInit = {}, retries = 2): Promise<T | undefined> {
   for (let attempt = 0; ; attempt++) {
     let pause = 400 * 2 ** attempt;
     try {
-      const response = await fetch(url, { ...init, signal: AbortSignal.timeout(20_000) });
+      const limits = [AbortSignal.timeout(20_000), ...(clock ? [clock] : [])];
+      const response = await fetch(url, { ...init, signal: AbortSignal.any(limits) });
       if (response.ok) return (await response.json()) as T;
       if (response.status === 404) return undefined;
       const busy = response.status === 429 || response.status >= 500;
@@ -21,7 +29,7 @@ export async function getJson<T>(url: string, init: RequestInit = {}, retries = 
       const retryAfter = Number(response.headers.get('retry-after'));
       if (retryAfter > 0) pause = Math.min(retryAfter * 1000, 5000);
     } catch (error) {
-      if (error instanceof HttpError || attempt >= retries) throw error;
+      if (error instanceof HttpError || attempt >= retries || clock?.aborted) throw error;
     }
     await wait(pause);
   }

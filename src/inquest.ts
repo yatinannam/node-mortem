@@ -3,10 +3,18 @@ import { fetchRepoStates } from './api/github.ts';
 import { existsOnNpm, fetchDownloads } from './api/npm.ts';
 import { fetchAdvisories } from './api/osv.ts';
 import { isOlderThanYears } from './classify.ts';
-import { mapLimit } from './http.ts';
+import { mapLimit, startClock } from './http.ts';
 import type { Dependency, Facts } from './types.ts';
 
-export type OnProgress = (message: string) => void;
+export interface Watcher {
+  /** The release history of this package has been read, or could not be. */
+  onRead(name: string): void;
+  onStage(message: string): void;
+}
+
+const longestExamination = 60_000;
+/** When this many lookups fail before a single one works, the network is down. */
+const failuresBeforeGivingUp = 8;
 
 const blank = ({ name, floor }: Dependency): Facts => ({
   name,
@@ -74,18 +82,23 @@ async function addArchiveStatus(found: Facts[], now: Date): Promise<void> {
 }
 
 /** Collects the facts about every dependency. A failing service leaves gaps, never an exception. */
-export async function holdInquest(dependencies: Dependency[], now: Date, onProgress: OnProgress): Promise<Facts[]> {
-  let done = 0;
+export async function holdInquest(dependencies: Dependency[], now: Date, watcher: Watcher): Promise<Facts[]> {
+  startClock(AbortSignal.timeout(longestExamination));
+  let failures = 0;
+  let isOnline = false;
   const all = await mapLimit(dependencies, 8, async (dependency) => {
+    if (!isOnline && failures >= failuresBeforeGivingUp) return { ...blank(dependency), record: 'failed' as const };
     const facts = await readHistory(dependency);
-    onProgress(`Reading release histories: ${++done} of ${dependencies.length}`);
+    if (facts.record === 'failed') failures++;
+    else isOnline = true;
+    watcher.onRead(dependency.name);
     return facts;
   });
 
   // Names nobody knows may be private, so they go no further than this.
   const found = all.filter((facts) => facts.record === 'found');
   if (found.length) {
-    onProgress('Checking downloads, vulnerabilities and archived repositories');
+    watcher.onStage('Checking downloads, vulnerabilities and archived repositories');
     await Promise.all([addDownloads(found), addAdvisories(found), addArchiveStatus(found, now)]);
   }
   return all;

@@ -61,3 +61,18 @@ export const caps: Record<Status, Cap> = {
     solid: '',
   },
 };
+
+export interface Silhouette {
+  width: 300;
+  height: number;
+  /** A closed outline of the whole stone. */
+  path: string;
+}
+
+/** A whole stone without its writing, for the plan, the legend and the share image. */
+export function silhouette(status: Status): Silhouette {
+  const { height, outline } = caps[status];
+  const isLow = status === 'alive' || status === 'unmarked';
+  const total = height + (isLow ? 90 : 210);
+  return { width: 300, height: total, path: `${outline}V${total}H0Z` };
+}

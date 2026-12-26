@@ -11,12 +11,31 @@ export function isOlderThanYears(date: string, years: number, now: Date): boolea
   return Date.parse(date) <= cutoff.getTime();
 }
 
+/** Whole years since a date, counted the same way as the rules count them. */
+export function fullYears(date: string, now: Date): number {
+  let years = Math.max(0, now.getUTCFullYear() - new Date(date).getUTCFullYear());
+  while (years > 0 && !isOlderThanYears(date, years, now)) years--;
+  return years;
+}
+
+export const isMalware = (advisory: string): boolean => advisory.startsWith('MAL-');
+
+/** True when OSV gave no full answer for the latest version or for the lowest one the range allows. */
+export const lacksAdvisories = ({ latestAdvisories, floor, floorAdvisories }: Facts): boolean =>
+  !latestAdvisories || (floor !== undefined && !floorAdvisories);
+
+/** npm replaces packages it takes down with versions such as 0.0.1-security. */
+const isPlaceholder = (version: string | undefined): boolean => /-security(\.\d+)?$/.test(version ?? '');
+
 /** The rules from docs/design.md. The first matching rule wins. */
 export function classify(facts: Facts, now: Date, records: Records): Verdict {
   if (facts.record !== 'found') return { status: 'unmarked', causes: [] };
 
   const quiet = facts.lastRelease !== undefined && isOlderThanYears(facts.lastRelease, 2, now);
   const causes: Cause[] = [];
+  // The placeholder is harmless, but reports about the original often cover it too.
+  if (isPlaceholder(facts.latest)) causes.push('removed');
+  else if (facts.latestAdvisories?.some(isMalware)) causes.push('malware');
   if (facts.deprecated) causes.push('deprecated');
   if (recordOf(records, facts.name)?.retired) causes.push('retired');
   if (facts.archive === 'archived') causes.push('archived');

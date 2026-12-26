@@ -1,28 +1,76 @@
-import { expect, it } from 'vitest';
-import { chooseStones, sortGraves, tally, years } from '../src/summary.ts';
-import type { Facts, Status } from '../src/types.ts';
-import { facts } from './helpers.ts';
+import { describe, expect, it } from 'vitest';
+import { bury, chooseStones, headline, inWords, isHealthy, sortGraves, tally, years } from '../src/summary.ts';
+import type { Facts, PackageRecord, Status } from '../src/types.ts';
+import { facts, now } from './helpers.ts';
 
-const grave = (status: Status, changes: Partial<Facts> = {}) => ({ facts: facts(changes), verdict: { status, causes: [] } });
+const examples: Record<Status, Partial<Facts>> = {
+  dead: { deprecated: true },
+  dying: { lastRelease: '2020-01-01T00:00:00Z', latestAdvisories: ['GHSA-1'] },
+  zombie: { lastRelease: '2020-01-01T00:00:00Z' },
+  alive: {},
+  unmarked: { record: 'missing' },
+};
+const grave = (status: Status, changes: Partial<Facts> = {}, records: Record<string, PackageRecord> = {}) =>
+  bury(facts({ ...examples[status], ...changes }), now, records);
+const names = (graves: ReturnType<typeof grave>[]) => graves.map((one) => one.facts.name);
 
-it('counts in words, leaving out empty groups', () => {
-  expect(tally([grave('zombie'), grave('alive'), grave('dead'), grave('zombie')])).toBe('1 dead, 2 zombies and 1 alive');
-  expect(tally([grave('zombie')])).toBe('1 zombie');
-  expect(tally([])).toBe('');
+describe('counts', () => {
+  it('leaves out empty groups', () => {
+    expect(tally([grave('zombie'), grave('alive'), grave('dead'), grave('zombie')])).toBe('1 dead, 2 zombies and 1 alive');
+    expect(tally([grave('zombie')])).toBe('1 zombie');
+    expect(tally([])).toBe('');
+  });
+
+  it('writes the headline in words', () => {
+    expect(headline([grave('dead'), grave('zombie'), grave('zombie')])).toBe('One dead and two zombies');
+  });
+
+  it.each([[0, 'zero'], [12, 'twelve'], [20, 'twenty'], [21, 'twenty-one'], [72, 'seventy-two'], [99, 'ninety-nine'], [100, '100']])(
+    'writes %i as %s',
+    (count, words) => expect(inWords(count)).toBe(words),
+  );
 });
 
-it('puts the worst first, then the best known', () => {
-  const sorted = sortGraves([
-    grave('alive', { name: 'a', weeklyDownloads: 9 }),
-    grave('dead', { name: 'b', weeklyDownloads: 1 }),
-    grave('dead', { name: 'c', weeklyDownloads: undefined }),
-    grave('dead', { name: 'd', weeklyDownloads: 5 }),
-  ]);
-  expect(sorted.map((one) => one.facts.name)).toEqual(['d', 'b', 'c', 'a']);
+describe('order', () => {
+  it('puts the worst first, then the best known', () => {
+    const sorted = sortGraves([
+      grave('alive', { name: 'a', weeklyDownloads: 9 }),
+      grave('dead', { name: 'b', weeklyDownloads: 1 }),
+      grave('dead', { name: 'c', weeklyDownloads: undefined }),
+      grave('dead', { name: 'd', weeklyDownloads: 5 }),
+    ]);
+    expect(names(sorted)).toEqual(['d', 'b', 'c', 'a']);
+  });
+
+  it('puts malware before everything, however obscure', () => {
+    const sorted = sortGraves([
+      grave('dead', { name: 'famous', weeklyDownloads: 1e6 }),
+      grave('dead', { name: 'malware', weeklyDownloads: 1, deprecated: false, latestAdvisories: ['MAL-1'] }),
+      grave('dead', { name: 'removed', weeklyDownloads: 2, deprecated: false, latest: '0.0.1-security' }),
+    ]);
+    expect(names(sorted)).toEqual(['malware', 'removed', 'famous']);
+  });
+
+  it('puts living packages that need something before healthy ones', () => {
+    const risky = grave('alive', { name: 'risky', weeklyDownloads: 1, floor: '1.0.0', floorAdvisories: ['A'] });
+    const healthy = grave('alive', { name: 'healthy', weeklyDownloads: 1e6 });
+    expect(names(sortGraves([healthy, risky]))).toEqual(['risky', 'healthy']);
+    expect([risky, healthy].map(isHealthy)).toEqual([false, true]);
+  });
+});
+
+it('never calls a package healthy when a check did not run or there is something to say', () => {
+  expect(isHealthy(grave('alive', { latestAdvisories: undefined }))).toBe(false);
+  expect(isHealthy(grave('alive', { floor: '1.0.0', floorAdvisories: undefined }))).toBe(false);
+  expect(isHealthy(grave('alive', { archive: 'unchecked' }))).toBe(false);
+  expect(isHealthy(grave('alive', { latestAdvisories: ['A'] }))).toBe(false);
+  expect(isHealthy(grave('alive', {}, { 'some-package': { use: ['x'] } }))).toBe(false);
+  expect(isHealthy(grave('zombie'))).toBe(false);
 });
 
 it('picks a varied four for the share image and never an unmarked name', () => {
-  const pick = (...all: Status[]) => chooseStones(sortGraves(all.map((status) => grave(status)))).map((one) => one.verdict.status);
+  const pick = (...all: Status[]) =>
+    chooseStones(sortGraves(all.map((status) => grave(status)))).map((one) => one.verdict.status);
   expect(pick('dead', 'dead', 'dead', 'dead', 'dying', 'zombie', 'alive')).toEqual(['dead', 'dead', 'dying', 'zombie']);
   expect(pick('unmarked', 'alive')).toEqual(['alive']);
   expect(pick('dead', 'dead', 'dead', 'dead', 'dead')).toHaveLength(4);

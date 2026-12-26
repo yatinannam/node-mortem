@@ -33,11 +33,50 @@ describe('parsePackageJson', () => {
   it.each([
     'file:../a', 'link:../a', 'workspace:*', 'portal:../a', 'git+ssh://git@github.com/a/b.git',
     'github:a/b', 'a/b', 'https://example.com/a.tgz', 'git@github.com:a/b.git', '../a', './a', '~/a',
+    'jsr:^1.0.5', 'gist:abc', 'patch:./local.patch',
   ])('skips %s because it is not from the registry', (range) => {
     expect(parse({ dependencies: { secret: range, ms: '2.0.0' } })).toMatchObject({
       dependencies: [{ name: 'ms' }],
       skipped: ['secret'],
     });
+  });
+
+  it.each([
+    ['npm:4.17.15', '4.17.15'],
+    ['npm:^4.17.15', '4.17.15'],
+    ['npm:latest', undefined],
+    ['npm:*', undefined],
+    ['patch:lodash@npm%3A4.17.21#~/.yarn/patches/lodash-npm-4.17.21.patch', '4.17.21'],
+    ['patch:lodash@npm:4.17.21#./fix.patch', '4.17.21'],
+  ])('reads the Yarn range %s as a version of the package itself', (range, floor) => {
+    expect(parse({ dependencies: { lodash: range } })).toEqual({
+      ok: true,
+      skipped: [],
+      dependencies: [floor ? { name: 'lodash', floor } : { name: 'lodash' }],
+    });
+  });
+
+  it.each([
+    ['npm:lodash', { name: 'lodash' }],
+    ['npm:7zip-bin', { name: '7zip-bin' }],
+    ['npm:7zip-bin@5.1.1', { name: '7zip-bin', floor: '5.1.1' }],
+    ['npm:v8-compile-cache@^2.3.0', { name: 'v8-compile-cache', floor: '2.3.0' }],
+    ['npm:@babel/core@7.0.0', { name: '@babel/core', floor: '7.0.0' }],
+    ['patch:lodash@npm%3A4.17.21#./fix.patch', { name: 'lodash', floor: '4.17.21' }],
+    ['patch:@babel/core@npm%3A7.0.0#./fix.patch', { name: '@babel/core', floor: '7.0.0' }],
+    ['patch:x@npm%3Alodash@4.17.21#./fix.patch', { name: 'lodash', floor: '4.17.21' }],
+  ])('follows %s to the real package', (range, dependency) => {
+    expect(parse({ dependencies: { old: range } })).toEqual({ ok: true, skipped: [], dependencies: [dependency] });
+  });
+
+  it.each([
+    [{ a: 'npm:lodash@4.17.15', lodash: '3.0.0' }, '3.0.0'],
+    [{ a: 'npm:lodash@3.0.0', lodash: '4.17.15' }, '3.0.0'],
+    [{ a: 'npm:lodash@10.0.0', lodash: '9.0.0' }, '9.0.0'],
+    [{ a: 'npm:lodash@4.0.0', lodash: '4.0.0-beta.1' }, '4.0.0-beta.1'],
+    [{ a: 'npm:lodash', lodash: '4.17.15' }, '4.17.15'],
+  ])('keeps the lowest version when a package appears twice: %j', (dependencies, floor) => {
+    expect(parse({ dependencies })).toMatchObject({ dependencies: [{ name: 'lodash', floor }] });
   });
 
   it('keeps catalog entries and odd ranges without a version', () => {

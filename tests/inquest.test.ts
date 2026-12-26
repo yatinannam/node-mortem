@@ -5,6 +5,10 @@ import { now } from './helpers.ts';
 type Handler = (url: string, init?: RequestInit) => unknown;
 let calls: string[];
 let handlers: [string, Handler][];
+let store: Map<string, string>;
+let at: Date;
+let read: string[];
+const watcher = { onRead: (name: string) => void read.push(name), onStage: () => {} };
 
 const versions = (last: string, extra = {}) => ({
   versions: [
@@ -23,12 +27,15 @@ beforeEach(() => {
     ['api.osv.dev', (_url, init) => ({ results: osvBody(init).queries.map(() => ({})) })],
     ['api.npmjs.org', (url) => ({ downloads: 7, package: url.split('last-week/')[1] })],
   ];
-  const store = new Map<string, string>();
+  store = new Map();
+  at = now;
+  read = [];
   vi.stubGlobal('localStorage', {
     getItem: (key: string) => store.get(key) ?? null,
     setItem: (key: string, value: string) => void store.set(key, value),
   });
   vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
+    init?.signal?.throwIfAborted();
     const url = decodeURIComponent(input);
     calls.push(url);
     const handler = handlers.find(([part]) => url.includes(part));
@@ -39,7 +46,7 @@ beforeEach(() => {
 });
 
 const on = (part: string, handler: Handler) => handlers.unshift([part, handler]);
-const inquire = (...names: string[]) => holdInquest(names.map((name) => ({ name, floor: '1.0.0' })), now, () => {});
+const inquire = (...names: string[]) => holdInquest(names.map((name) => ({ name, floor: '1.0.0' })), at, watcher);
 const callsTo = (host: string) => calls.filter((url) => url.includes(host));
 
 describe('holdInquest', () => {
@@ -138,6 +145,108 @@ describe('holdInquest', () => {
     on('last-week/a,b', () => ({ a: { downloads: 1 }, b: null }));
     on('last-week/@s/c', () => ({ downloads: 3, package: '@s/c' }));
     expect((await inquire('a', 'b', '@s/c')).map((one) => one.weeklyDownloads)).toEqual([1, undefined, 3]);
+  });
+
+  it('takes the latest tag for deprecation and the newest version for the date', async () => {
+    on('/packages/yarn', () => ({
+      versions: [
+        { versionKey: { version: '3.0.0-beta' }, publishedAt: '2026-06-01T00:00:00Z' },
+        { versionKey: { version: '1.0.0' }, publishedAt: '2014-01-01T00:00:00Z', isDeprecated: true },
+        { versionKey: { version: '2.0.0' }, publishedAt: '2020-01-01T00:00:00Z', isDefault: true },
+      ],
+    }));
+    expect(await inquire('yarn')).toMatchObject([
+      { latest: '2.0.0', deprecated: false, firstRelease: '2014-01-01T00:00:00Z', lastRelease: '2026-06-01T00:00:00Z' },
+    ]);
+  });
+
+  it('reports each history as it is read', async () => {
+    on('/packages/', () => versions('2026-10-01T00:00:00Z'));
+    await inquire('a', 'b');
+    expect(read.sort()).toEqual(['a', 'b']);
+  });
+
+  it('does not let one broken repository stop the others', async () => {
+    const names = Array.from({ length: 12 }, (_, i) => `p${i}`);
+    on('/packages/', () => versions('2020-01-01T00:00:00Z'));
+    for (const name of names) on(`/packages/${name}/versions`, () => source(`https://github.com/o/${name}`));
+    on('api.github.com', () => ({ archived: true }));
+    on('api.github.com/repos/o/p0', () => respond(451));
+    const found = await inquire(...names);
+    expect(found.map((one) => one.archive)).toEqual(['unchecked', ...Array(11).fill('archived')]);
+  });
+
+  it('asks GitHub again about active repositories after a day, archived ones after a month', async () => {
+    on('/packages/', () => versions('2020-01-01T00:00:00Z'));
+    on('/packages/on/versions', () => source('https://github.com/o/on'));
+    on('/packages/off/versions', () => source('https://github.com/o/off'));
+    on('repos/o/on', () => ({ archived: false }));
+    on('repos/o/off', () => ({ archived: true }));
+    const later = async (days: number) => {
+      at = new Date(now.getTime() + days * 86_400_000);
+      calls = [];
+      await inquire('on', 'off');
+      return callsTo('api.github.com').length;
+    };
+    expect(await later(0)).toBe(2);
+    expect(await later(0.9)).toBe(0);
+    expect(await later(1.1)).toBe(1);
+    expect(await later(31)).toBe(2);
+  });
+
+  it.each(['{ nope', '5', '"x"', 'true', '[]', 'null', '{"o/r":7}'])('survives a cache holding %s', async (junk) => {
+    store.set('node-mortem:archive', junk);
+    on('/packages/', () => versions('2020-01-01T00:00:00Z'));
+    on('/packages/a/versions', () => source('https://github.com/o/r'));
+    on('api.github.com/repos/o/r', () => ({ archived: true }));
+    expect(await inquire('a')).toMatchObject([{ archive: 'archived' }]);
+  });
+
+  it('falls back to npm search when the downloads API refuses a scoped name', async () => {
+    on('/packages/', () => versions('2026-10-01T00:00:00Z'));
+    on('last-week/@s', () => respond(429));
+    on('/-/v1/search', (url) => ({
+      objects: [{ package: { name: url.includes('@s/c') ? '@s/c' : '@s/other' }, downloads: { weekly: 9 } }],
+    }));
+    expect((await inquire('@s/c', '@s/d')).map((one) => one.weeklyDownloads)).toEqual([9, undefined]);
+  });
+
+  it('does not call a cut-off OSV answer complete', async () => {
+    on('/packages/ms', () => versions('2026-10-01T00:00:00Z'));
+    on('api.osv.dev', () => ({ results: [{ next_page_token: 'more' }, {}] }));
+    expect(await inquire('ms')).toMatchObject([{ latestAdvisories: undefined, floorAdvisories: [] }]);
+  });
+
+  it('asks OSV in batches it accepts', async () => {
+    const sizes: number[] = [];
+    on('/packages/', () => versions('2026-10-01T00:00:00Z'));
+    on('api.osv.dev', (_url, init) => {
+      const { queries } = osvBody(init);
+      sizes.push(queries.length);
+      return { results: queries.map(() => ({})) };
+    });
+    await inquire(...Array.from({ length: 600 }, (_, i) => `p${i}`));
+    expect(sizes.reduce((a, b) => a + b)).toBe(1200);
+    expect(Math.max(...sizes)).toBeLessThanOrEqual(1000);
+  });
+
+  it('ends the examination after a minute', async () => {
+    const real = AbortSignal.timeout.bind(AbortSignal);
+    const spy = vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => (ms === 60_000 ? AbortSignal.abort() : real(ms)));
+    on('/packages/', () => versions('2026-10-01T00:00:00Z'));
+    expect(await inquire('a')).toMatchObject([{ record: 'failed' }]);
+    expect(calls).toEqual([]);
+    spy.mockRestore();
+  });
+
+  it('gives up quickly when nothing answers', async () => {
+    vi.useFakeTimers();
+    on('api.', () => respond(503));
+    const result = inquire(...Array.from({ length: 300 }, (_, i) => `p${i}`));
+    await vi.runAllTimersAsync();
+    expect((await result).every((one) => one.record === 'failed')).toBe(true);
+    expect(calls.length).toBeLessThanOrEqual(48);
+    vi.useRealTimers();
   });
 
   it('tries again after a server error', async () => {

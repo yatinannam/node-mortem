@@ -16,27 +16,44 @@
     <meta property="og:image" content="https://yatinannam.github.io/node-mortem/preview.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/node_modules/@fontsource/im-fell-english/files/im-fell-english-latin-400-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/node_modules/@fontsource/alegreya-sans/files/alegreya-sans-latin-400-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link rel="stylesheet" href="/src/style.css" />
     <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
+    <p class="visually-hidden" id="announcer" role="status"></p>
+    <p id="new-tab" hidden>Opens in a new tab</p>
+
     <header class="yard">
       <div class="yard-tree" id="tree"></div>
-      <div class="slab">
+      <div class="slab" id="slab">
         <div class="slab-cap" id="slab-cap"></div>
-        <div class="slab-body">
+        <div class="slab-body" id="slab-body">
           <h1>Node Mortem</h1>
           <p class="lead">Find out which of your npm dependencies are dead, dying or just quiet.</p>
           <form id="form" novalidate>
             <label for="paste">Paste your package.json</label>
             <textarea
               id="paste"
-              rows="7"
+              rows="4"
               spellcheck="false"
               autocomplete="off"
               autocapitalize="off"
-              aria-describedby="privacy problem"
-              placeholder='{ "dependencies": { "request": "^2.88.0" } }'
+              aria-describedby="problem privacy"
+              placeholder="Paste the file here"
             ></textarea>
             <p class="problem" id="problem" role="alert"></p>
             <div class="actions">
@@ -50,44 +67,62 @@
           </form>
         </div>
       </div>
+      <ul class="legend" role="list" aria-label="What the stones mean">
+        <li><a href="#rule-dead" data-stone="dead"><span>Dead</span></a></li>
+        <li><a href="#rule-dying" data-stone="dying"><span>Dying</span></a></li>
+        <li><a href="#rule-zombie" data-stone="zombie"><span>Zombie</span></a></li>
+      </ul>
     </header>
 
     <main>
-      <p class="progress" id="progress" role="status"></p>
-
-      <section id="results" hidden aria-labelledby="summary">
+      <section class="plan" id="plan" hidden aria-labelledby="summary">
         <h2 id="summary" tabindex="-1"></h2>
+        <p class="plan-line" id="plan-line"></p>
+        <ul class="plots" id="plots" role="list" aria-label="Plan of the yard. Arrow keys move between stones."></ul>
+        <div class="actions" id="plan-actions" hidden>
+          <button class="button" id="share" type="button">Make a share image</button>
+          <button class="button button-plain" id="copy-list" type="button">Copy as a to-do list</button>
+        </div>
+      </section>
+
+      <section id="results" hidden aria-label="Stones">
         <p class="skipped" id="skipped"></p>
         <div class="toolbar">
           <div class="filters" id="filters" role="group" aria-label="Show packages by status"></div>
-          <button class="button" id="share" type="button">Make a share image</button>
         </div>
-        <ul class="graves" id="graves"></ul>
+        <ul class="graves" id="graves" role="list"></ul>
+        <h3 class="healthy-title" id="healthy-title">Alive, with nothing to report</h3>
+        <ul class="footstones" id="footstones" role="list"></ul>
       </section>
 
-      <section class="rules" aria-labelledby="rules-title">
+      <section class="rules" id="rules" aria-labelledby="rules-title">
         <h2 id="rules-title">How a verdict is reached</h2>
         <dl>
-          <div>
-            <dt>Dead</dt>
+          <div id="rule-dead">
+            <dt data-stone="dead">Dead</dt>
             <dd>
-              Deprecated on npm, retired by its maintainers, or archived on GitHub with no release for a year.
+              Deprecated on npm, retired by its maintainers, taken down or reported as malware, or archived on GitHub
+              with no release for a year.
             </dd>
           </div>
-          <div>
-            <dt>Dying</dt>
+          <div id="rule-dying">
+            <dt data-stone="dying">Dying</dt>
             <dd>No release for two years, and the latest version has known vulnerabilities.</dd>
           </div>
-          <div>
-            <dt>Zombie</dt>
+          <div id="rule-zombie">
+            <dt data-stone="zombie">Zombie</dt>
             <dd>
               No release for two years, and no known vulnerabilities found. Small packages are often finished, not
               abandoned, so read this as a prompt to look, not a reason to leave.
             </dd>
           </div>
-          <div>
-            <dt>Alive</dt>
+          <div id="rule-alive">
+            <dt data-stone="alive">Alive</dt>
             <dd>Everything else.</dd>
+          </div>
+          <div id="rule-unmarked">
+            <dt data-stone="unmarked">Unmarked</dt>
+            <dd>Not on the public npm registry, or the lookup failed.</dd>
           </div>
         </dl>
         <p>
@@ -108,11 +143,11 @@
     <dialog id="share-dialog" aria-labelledby="share-title">
       <h2 id="share-title">Your share image</h2>
       <canvas id="share-canvas" width="1200" height="630" role="img"></canvas>
-      <p class="fine">It shows the package names you see here. Nothing has been uploaded.</p>
-      <p class="problem" id="share-problem" role="status"></p>
+      <p class="fine" id="share-note" role="status"></p>
       <div class="actions">
+        <button class="button" id="share-send" type="button" hidden>Share image</button>
         <button class="button" id="share-download" type="button">Download image</button>
-        <button class="button" id="share-copy" type="button">Copy image</button>
+        <button class="button button-plain" id="share-copy" type="button">Copy image</button>
         <button class="link-button" id="share-close" type="button">Close</button>
       </div>
     </dialog>

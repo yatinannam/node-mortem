@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classify, isOlderThanYears } from '../src/classify.ts';
+import { classify, fullYears, isOlderThanYears } from '../src/classify.ts';
 import { facts, now } from './helpers.ts';
 
 const status = (...args: Parameters<typeof facts>) => classify(facts(...args), now, {}).status;
@@ -22,6 +22,24 @@ describe('classify', () => {
       status: 'dead',
       causes: ['archived'],
     });
+  });
+
+  it('is dead when the latest version is reported as malware, even when it is new', () => {
+    const all = facts({ latestAdvisories: ['GHSA-1', 'MAL-2025-2731'], deprecated: true });
+    expect(classify(all, now, {})).toEqual({ status: 'dead', causes: ['malware', 'deprecated'] });
+  });
+
+  it.each(['0.0.1-security', '0.0.2-security', '0.0.1-security.0'])('is dead when npm holds the name with %s', (latest) => {
+    expect(classify(facts({ latest }), now, {})).toEqual({ status: 'dead', causes: ['removed'] });
+  });
+
+  it('does not call the harmless placeholder malware when a report covers every version', () => {
+    const fs = facts({ latest: '0.0.1-security', latestAdvisories: ['MAL-2025-21003'] });
+    expect(classify(fs, now, {})).toEqual({ status: 'dead', causes: ['removed'] });
+  });
+
+  it('does not mistake other versions for a placeholder', () => {
+    expect(status({ latest: '1.0.0-security-fix' })).toBe('alive');
   });
 
   it('lists every cause, most important first', () => {
@@ -68,6 +86,14 @@ describe('classify', () => {
   it('does not confuse package names with object properties', () => {
     expect(classify(facts({ name: 'constructor' }), now, {}).status).toBe('alive');
   });
+});
+
+it('agrees with itself about leap days', () => {
+  const leapDay = new Date('2028-02-29T12:00:00Z');
+  expect(isOlderThanYears('2027-03-01T00:00:00Z', 1, leapDay)).toBe(true);
+  expect(fullYears('2027-03-01T00:00:00Z', leapDay)).toBe(1);
+  expect(fullYears('2026-12-25T00:00:00Z', now)).toBe(0);
+  expect(fullYears('2016-12-27T00:00:00Z', now)).toBe(9);
 });
 
 it('counts calendar years', () => {

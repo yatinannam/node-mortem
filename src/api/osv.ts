@@ -6,7 +6,7 @@ export interface Release {
 }
 
 interface BatchAnswer {
-  results: { vulns?: { id: string }[] }[];
+  results: { vulns?: { id: string }[]; next_page_token?: string }[];
 }
 
 /** Advisory ids for each release, in order. Undefined where OSV did not answer. */
@@ -21,7 +21,9 @@ export async function fetchAdvisories(releases: Release[]): Promise<(string[] | 
       });
       return group.map((_, i) => {
         const result = answer?.results[i];
-        return result && (result.vulns ?? []).map((vulnerability) => vulnerability.id);
+        // A page token means there is more, so the list would be incomplete.
+        if (!result || result.next_page_token) return undefined;
+        return (result.vulns ?? []).map((vulnerability) => vulnerability.id);
       });
     } catch {
       return group.map(() => undefined);

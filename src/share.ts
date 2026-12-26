@@ -1,28 +1,34 @@
-import { ago } from './epitaph.ts';
-import { caps } from './shapes.ts';
-import { chooseStones, countOf, statusNames, tally, years, type Grave } from './summary.ts';
-import type { Status } from './types.ts';
+import { fullYears } from './classify.ts';
+import { caps, silhouette } from './shapes.ts';
+import { chooseStones, countOf, headline, statusNames, tally, years, type Grave } from './summary.ts';
+import type { Cause, Status } from './types.ts';
 
 const paper = '#dde2da';
 const stone = '#eff1ec';
 const ink = '#1d2833';
 const faded = '#4c5963';
+const madder = '#7a2b3b';
+const moss = '#3f5c3b';
 const serif = '"IM Fell English", Georgia, serif';
 const sans = '"Alegreya Sans", system-ui, sans-serif';
 const ground = 520;
 
-const shortCause = ({ facts, verdict }: Grave, now: Date): string => {
-  switch (verdict.causes[0]) {
-    case 'deprecated':
-      return 'Deprecated';
-    case 'retired':
-      return 'Retired by its maintainers';
-    case 'archived':
-      return 'Repository archived';
-    default:
-      return `Last release ${facts.lastRelease ? ago(facts.lastRelease, now) : 'unknown'}`;
-  }
+const statusColour: Record<Status, string> = { dead: madder, dying: madder, zombie: ink, unmarked: ink, alive: moss };
+
+const shortCauses: Partial<Record<Cause, string>> = {
+  malware: 'Malware',
+  removed: 'Removed by npm',
+  deprecated: 'Deprecated',
+  retired: 'Retired',
+  archived: 'Archived',
 };
+
+function shortCause({ facts, verdict }: Grave, now: Date): string {
+  const known = verdict.causes[0] && shortCauses[verdict.causes[0]];
+  if (known) return known;
+  if (verdict.status === 'alive' || !facts.lastRelease) return 'Recent releases';
+  return `Quiet for ${fullYears(facts.lastRelease, now)} years`;
+}
 
 /** Writes text as large as fits, down to a minimum size, then cuts it. */
 function fitText(c: CanvasRenderingContext2D, text: string, x: number, y: number, width: number, size: number, font: string) {
@@ -74,13 +80,14 @@ function drawStone(c: CanvasRenderingContext2D, grave: Grave, x: number, width: 
   const middle = width / 2;
   const room = width - 28;
   c.fillStyle = ink;
-  fitText(c, grave.facts.name, middle, capHeight + 40, room, 36, serif);
+  fitText(c, grave.facts.name, middle, capHeight + 34, room, 36, serif);
   c.fillStyle = faded;
-  fitText(c, years(grave.facts, status) ?? '', middle, capHeight + 70, room, 22, serif);
+  fitText(c, years(grave.facts, status) ?? '', middle, capHeight + 61, room, 22, serif);
   c.fillStyle = ink;
-  fitText(c, statusNames[status], middle, capHeight + 112, room, 28, serif);
-  c.fillStyle = faded;
-  fitText(c, shortCause(grave, now), middle, capHeight + 142, room, 20, sans);
+  c.fillStyle = statusColour[status];
+  fitText(c, statusNames[status], middle, capHeight + 98, room, 30, serif);
+  c.fillStyle = ink;
+  fitText(c, shortCause(grave, now), middle, capHeight + 130, room, 24, sans);
   c.restore();
 }
 
@@ -112,30 +119,59 @@ function drawGround(c: CanvasRenderingContext2D, width: number, height: number) 
   c.stroke();
 }
 
-const headline = (graves: Grave[]): string => {
+const title = (graves: Grave[]): string => {
   const troubled = (['dead', 'dying', 'zombie'] as Status[]).some((status) => countOf(graves, status) > 0);
   return troubled ? 'Here lie my dependencies' : 'No burials today';
 };
 
-export async function drawShareImage(canvas: HTMLCanvasElement, sorted: Grave[], now: Date): Promise<void> {
+/** Every package as a small shape behind the four large stones. Shapes only, so no private name shows. */
+function drawRidge(c: CanvasRenderingContext2D, graves: Grave[], base: number, left: number, width: number) {
+  const step = Math.min(46, width / graves.length);
+  const size = Math.max(3, step * 0.78);
+  c.lineWidth = 1.5;
+  c.strokeStyle = ink;
+  c.beginPath();
+  c.moveTo(0, base);
+  c.lineTo(c.canvas.width, base);
+  c.stroke();
+  graves.forEach(({ verdict: { status } }, i) => {
+    const { width: full, height, path } = silhouette(status);
+    const scale = size / full;
+    c.save();
+    c.translate(left + i * step, base - height * scale);
+    c.scale(scale, scale);
+    c.lineWidth = 1.5 / scale;
+    c.fillStyle = status === 'dead' ? ink : stone;
+    c.strokeStyle = status === 'dying' ? madder : ink;
+    c.setLineDash(status === 'unmarked' ? [3 / scale, 3 / scale] : []);
+    const shape = new Path2D(path);
+    c.fill(shape);
+    c.stroke(shape);
+    c.restore();
+  });
+}
+
+export async function drawShareImage(canvas: HTMLCanvasElement, graves: Grave[], now: Date): Promise<void> {
   const c = canvas.getContext('2d');
   if (!c) throw new Error('This browser cannot draw images.');
   await Promise.all([document.fonts.load(`40px ${serif}`), document.fonts.load(`20px ${sans}`)]);
 
   const { width, height } = canvas;
-  const counts = tally(sorted);
   c.textAlign = 'left';
   c.fillStyle = paper;
   c.fillRect(0, 0, width, height);
   c.fillStyle = ink;
-  fitText(c, headline(sorted), 60, 104, 1080, 76, serif);
-  c.fillStyle = faded;
-  fitText(c, `${counts}, out of ${sorted.length}`, 62, 152, 1080, 32, sans);
+  fitText(c, title(graves), 60, 88, 1080, 70, serif);
+  fitText(c, `${tally(graves)}, out of ${graves.length}`, 62, 142, 1076, 42, sans);
 
-  const stones = chooseStones(sorted);
+  drawRidge(c, graves, 236, 60, 1080);
+  c.fillStyle = paper;
+  c.fillRect(0, 237, width, ground - 237);
+
+  const stones = chooseStones(graves);
   const stoneWidth = 246;
   const gap = (width - 120 - 4 * stoneWidth) / 3;
-  stones.forEach((grave, i) => drawStone(c, grave, 60 + i * (stoneWidth + gap), stoneWidth, 300 - (i % 2) * 18, now));
+  stones.forEach((grave, i) => drawStone(c, grave, 60 + i * (stoneWidth + gap), stoneWidth, 256 - (i % 2) * 12, now));
 
   drawGround(c, width, height);
   c.fillStyle = ink;
@@ -144,7 +180,12 @@ export async function drawShareImage(canvas: HTMLCanvasElement, sorted: Grave[],
   c.fillStyle = faded;
   c.textAlign = 'right';
   fitText(c, 'yatinannam.github.io/node-mortem', width - 60, 594, 640, 24, sans);
-  canvas.setAttribute('aria-label', `${headline(sorted)}: ${counts}. Shown: ${stones.map((one) => one.facts.name).join(', ')}.`);
+
+  const shown = stones.map((grave) => {
+    const { facts, verdict } = grave;
+    return `${facts.name}, ${statusNames[verdict.status].toLowerCase()}, ${shortCause(grave, now).toLowerCase()}`;
+  });
+  canvas.setAttribute('aria-label', `${title(graves)}. ${headline(graves)}, out of ${graves.length}. Shown: ${shown.join('; ')}.`);
 }
 
 export const toPng = (canvas: HTMLCanvasElement): Promise<Blob> =>

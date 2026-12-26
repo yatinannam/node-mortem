@@ -49,11 +49,64 @@ describe('epitaph', () => {
   });
 
   it('suggests raising the range only for problems the latest version fixes', () => {
-    expect(everything({ floor: '1.0.0', floorAdvisories: ['A', 'B'], latestAdvisories: ['B'] })).toMatch(
-      /Your range allows 1\.0\.0, which has 1 known vulnerability that 3\.0\.0 does not\./,
+    const lodash = { floor: '2.9.0', latest: '3.0.0' };
+    expect(write({ ...lodash, floorAdvisories: ['A', 'B'], latestAdvisories: ['B'] }).raise).toEqual({
+      to: '3.0.0',
+      major: true,
+      isLower: false,
+      reason: '2.9.0 has 1 known vulnerability that 3.0.0 does not.',
+    });
+    expect(write({ ...lodash, floor: '3.0.0-rc.1', floorAdvisories: ['A'] }).raise?.major).toBe(false);
+    expect(write({ ...lodash, floorAdvisories: ['B'], latestAdvisories: ['B'] }).raise).toBeUndefined();
+    expect(write({ ...lodash, floorAdvisories: ['B'], latestAdvisories: undefined }).raise).toBeUndefined();
+  });
+
+  it('does not call it raising when the latest version is the lower one', () => {
+    expect(write({ floor: '1.4.1', latest: '1.4.0', floorAdvisories: ['A'] }).raise).toMatchObject({ isLower: true, major: false });
+    expect(write({ floor: '4.0.0-beta.1', floorAdvisories: ['A'] }).raise).toMatchObject({ isLower: true, major: false });
+  });
+
+  it('says when only the pasted version could not be checked', () => {
+    const notes = write({ floor: '1.0.0', floorAdvisories: undefined }).notes;
+    expect(notes).toEqual([{ text: 'Known vulnerabilities of 1.0.0 not checked. OSV gave no full answer.' }]);
+    expect(write({ floorAdvisories: undefined }).notes).toEqual([]);
+  });
+
+  it('gives the real reason when a dead package has no release dates', () => {
+    expect(write({ deprecated: true, deprecationReason: 'Use b', lastRelease: undefined }).cause).toBe(
+      'Deprecated by its maintainers: \u201cUse b\u201d',
     );
-    expect(everything({ floor: '1.0.0', floorAdvisories: ['B'], latestAdvisories: ['B'] })).not.toMatch(/Your range/);
-    expect(everything({ floor: '1.0.0', floorAdvisories: ['B'], latestAdvisories: undefined })).not.toMatch(/Your range/);
+    expect(write({ lastRelease: undefined }).cause).toBe('npm gives no release dates for it.');
+  });
+
+  it('does not send anyone to a newer version of a dead package', () => {
+    const { raise, notes } = write({ deprecated: true, floor: '1.0.0', floorAdvisories: ['A'] });
+    expect(raise).toBeUndefined();
+    expect(notes.map((note) => note.text)).toContain(
+      'Your range allows 1.0.0, which has 1 known vulnerability that 3.0.0 does not.',
+    );
+  });
+
+  it('calls malware by its name', () => {
+    const { cause, notes } = write({ latestAdvisories: ['MAL-1', 'GHSA-1'] });
+    expect(cause).toBe('The latest version is reported as malware. Remove it, and check any machine that installed it.');
+    expect(notes[0]).toEqual({ text: 'Report:', links: [{ text: 'MAL-1', url: 'https://osv.dev/vulnerability/MAL-1' }] });
+    expect(notes[1]?.text).toBe('The latest version has 1 known vulnerability:');
+    expect(write({ floor: '1.0.0', floorAdvisories: ['MAL-1'] }).raise?.reason).toBe('1.0.0 is reported as malware.');
+  });
+
+  it('explains a security placeholder without guessing why', () => {
+    expect(write({ latest: '0.0.2-security', lastRelease: old }).cause).toBe(
+      'npm removed the original package and holds its name with a placeholder.',
+    );
+  });
+
+  it('mentions a repository GitHub cannot find, and notes from the hand-written list', () => {
+    expect(write({ archive: 'gone' }).notes).toEqual([{ text: 'GitHub cannot find the repository it names.' }]);
+    const note = { text: 'A legacy project.', url: 'https://example.com/note' };
+    expect(write({}, { 'some-package': { note } }).notes).toEqual([
+      { text: note.text, links: [{ text: 'Source', url: note.url }] },
+    ]);
   });
 
   it('gives the reason a package is unmarked', () => {

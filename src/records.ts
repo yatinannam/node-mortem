@@ -34,7 +34,6 @@ export const records: Records = {
       url: 'https://momentjs.com/docs/',
     },
   },
-  'moment-timezone': { use: ['luxon', 'dayjs'] },
   'node-uuid': { use: ['uuid', node('crypto.randomUUID in Node', 'crypto.html#cryptorandomuuidoptions')] },
   shortid: { use: ['nanoid'] },
   'left-pad': { use: [mdn('String.prototype.padStart', 'JavaScript/Reference/Global_Objects/String/padStart')] },
@@ -116,7 +115,6 @@ export const records: Records = {
   'react-helmet': { use: ['react-helmet-async'] },
   'react-loadable': { use: ['@loadable/component', { text: 'React.lazy', url: 'https://react.dev/reference/react/lazy' }] },
   'react-beautiful-dnd': { use: ['@hello-pangea/dnd'] },
-  'react-virtualized': { use: ['@tanstack/react-virtual', 'react-window'] },
   'redux-devtools-extension': { use: ['@redux-devtools/extension'] },
   '@material-ui/core': { use: ['@mui/material'] },
   '@material-ui/icons': { use: ['@mui/icons-material'] },
@@ -126,11 +124,10 @@ export const records: Records = {
 
   // Servers and data
   'apollo-server': { use: ['@apollo/server'] },
-  'apollo-server-express': { use: ['@apollo/server'] },
+  'apollo-server-express': { use: ['@apollo/server', '@as-integrations/express5'] },
   'apollo-boost': { use: ['@apollo/client'] },
   'apollo-client': { use: ['@apollo/client'] },
   'react-apollo': { use: ['@apollo/client'] },
-  'graphql-tools': { use: ['@graphql-tools/schema'] },
   'express-graphql': { use: ['graphql-http'] },
   'subscriptions-transport-ws': { use: ['graphql-ws'] },
   'aws-sdk': {

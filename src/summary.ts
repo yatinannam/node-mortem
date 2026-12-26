@@ -1,4 +1,6 @@
-import type { Facts, Status, Verdict } from './types.ts';
+import { classify, recordOf, type Records } from './classify.ts';
+import { epitaph, type Epitaph } from './epitaph.ts';
+import type { Facts, Option, Status, Verdict } from './types.ts';
 
 /** Worst first. This is the order of the page. */
 export const statuses: Status[] = ['dead', 'dying', 'zombie', 'unmarked', 'alive'];
@@ -14,16 +16,40 @@ export const statusNames: Record<Status, string> = {
 export interface Grave {
   facts: Facts;
   verdict: Verdict;
+  epitaph: Epitaph;
+  /** What to use instead, from the hand-written list. */
+  use: Option[];
 }
+
+/** Judges a package and writes its stone. */
+export function bury(facts: Facts, now: Date, records: Records): Grave {
+  const verdict = classify(facts, now, records);
+  return {
+    facts,
+    verdict,
+    epitaph: epitaph(facts, verdict, now, records),
+    use: recordOf(records, facts.name)?.use ?? [],
+  };
+}
+
+/** Alive, and nothing on its stone to act on. */
+export const isHealthy = ({ verdict, epitaph: { raise, notes }, use }: Grave): boolean =>
+  verdict.status === 'alive' && !raise && notes.length === 0 && use.length === 0;
+
+/** Malware needs action today, and a package npm took down soon after. */
+const urgency = ({ verdict: { causes } }: Grave): number =>
+  causes[0] === 'malware' ? 2 : causes[0] === 'removed' ? 1 : 0;
 
 export const countOf = (graves: Grave[], status: Status): number =>
   graves.filter((grave) => grave.verdict.status === status).length;
 
-/** Worst status first, then the most downloaded, which are the best known. */
+/** Worst status first, malware before all. Then stones with something to act on, then the best known. */
 export function sortGraves(graves: Grave[]): Grave[] {
   return [...graves].sort(
     (a, b) =>
       statuses.indexOf(a.verdict.status) - statuses.indexOf(b.verdict.status) ||
+      urgency(b) - urgency(a) ||
+      Number(isHealthy(a)) - Number(isHealthy(b)) ||
       (b.facts.weeklyDownloads ?? 0) - (a.facts.weeklyDownloads ?? 0) ||
       (a.facts.name < b.facts.name ? -1 : 1),
   );
@@ -42,14 +68,34 @@ export function chooseStones(sorted: Grave[]): Grave[] {
   return sortGraves([...chosen].slice(0, 4));
 }
 
+const small =
+  'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(
+    ' ',
+  );
+const tens = 'twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
+
+/** "seventy-two". From a hundred on, digits. */
+export function inWords(count: number): string {
+  if (count > 99) return String(count);
+  if (count < 20) return small[count] ?? '';
+  const ten = tens[Math.floor(count / 10) - 2] ?? '';
+  return count % 10 ? `${ten}-${small[count % 10]}` : ten;
+}
+
 /** "11 dead, 1 dying, 2 zombies and 40 alive". Leaves out empty groups. */
-export function tally(graves: Grave[]): string {
+export function tally(graves: Grave[], write: (count: number) => string = String): string {
   const parts = statuses.flatMap((status) => {
     const count = countOf(graves, status);
     if (!count) return [];
-    return [`${count} ${status === 'zombie' && count > 1 ? 'zombies' : statusNames[status].toLowerCase()}`];
+    return [`${write(count)} ${status === 'zombie' && count > 1 ? 'zombies' : statusNames[status].toLowerCase()}`];
   });
   return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : (parts[0] ?? '');
+}
+
+/** The headline, in words because the old numeral one looks like a letter. */
+export function headline(graves: Grave[]): string {
+  const sentence = tally(graves, inWords);
+  return sentence.charAt(0).toUpperCase() + sentence.slice(1);
 }
 
 /** The years on the stone. Only the dead get a second one. */

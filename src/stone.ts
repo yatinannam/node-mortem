@@ -1,17 +1,30 @@
-import { recordOf, type Records } from './classify.ts';
-import { el, externalLink, svg } from './dom.ts';
-import { ago, compact, epitaph, type Note } from './epitaph.ts';
-import { caps } from './shapes.ts';
-import type { Facts, Source, Verdict } from './types.ts';
-import { statusNames, years } from './summary.ts';
+import { breakable, el, externalLink, svg } from './dom.ts';
+import { ago, compact, type Note } from './epitaph.ts';
+import { caps, silhouette } from './shapes.ts';
+import { isHealthy, statusNames, years, type Grave } from './summary.ts';
+import type { Option, Source, Status } from './types.ts';
 
-export const capImage = (status: Verdict['status'], className: string): SVGSVGElement => {
+export const capImage = (status: Status): SVGSVGElement => {
   const { height, outline, lines, solid } = caps[status];
-  return svg(`0 0 300 ${height}`, className, { outline, lines, solid });
+  return svg(`0 0 300 ${height}`, 'stone-cap', { outline, lines, solid });
 };
 
+/** The long sides of a stone, drawn like the cap so that both meet exactly. */
+export function sides(): SVGSVGElement {
+  const image = svg('0 0 100 100', 'sides', { edge: 'M0 0V100M100 0V100' });
+  image.setAttribute('preserveAspectRatio', 'none');
+  return image;
+}
+
+/** A small whole stone without writing. */
+export function miniature(status: Status): SVGSVGElement {
+  const { width, height, path } = silhouette(status);
+  return svg(`0 0 ${width} ${height}`, `miniature miniature-${status}`, { shape: path });
+}
+
 const npmPage = (name: string): Source => ({ text: name, url: `https://www.npmjs.com/package/${name}` });
-const fullDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const optionLink = (option: Option) => externalLink(typeof option === 'string' ? npmPage(option) : option);
+const monthAndYear = new Intl.DateTimeFormat('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 /** Puts separators between links: "a, b or c". */
 function listed(links: HTMLElement[], word: string): (Node | string)[] {
@@ -22,42 +35,66 @@ function noteItem(note: Note): HTMLElement {
   const links = note.links ?? [];
   const shown = links.slice(0, 4).map(externalLink);
   const rest = links.length - shown.length;
-  return el('li', {}, note.text, ...(shown.length ? [' ', ...listed(shown, rest ? ',' : 'and')] : []), rest > 0 && ` and ${rest} more`);
+  const list = rest ? [...listed(shown, 'and').map((part) => (part === ' and ' ? ', ' : part)), ` and ${rest} more`] : listed(shown, 'and');
+  return el('li', {}, note.text, ...(shown.length ? [' ', ...list] : []));
 }
 
-const fact = (name: string, ...value: (Node | string)[]) => el('div', {}, el('dt', {}, name), el('dd', {}, ...value));
+const fact = (name: string, className: string, ...value: (Node | string)[]) =>
+  el('div', { class: className }, el('dt', {}, name), el('dd', {}, ...value));
 
-export function renderStone(facts: Facts, verdict: Verdict, now: Date, records: Records): HTMLLIElement {
+function released(date: string, now: Date): (Node | string)[] {
+  return [el('time', { datetime: date }, monthAndYear.format(new Date(date))), `, ${ago(date, now)}`];
+}
+
+export function renderStone({ facts, verdict, epitaph, use }: Grave, now: Date): HTMLLIElement {
   const { status } = verdict;
-  const { cause, notes } = epitaph(facts, verdict, now, records);
-  const known = facts.record !== 'missing' && facts.record !== 'failed';
-  const alternatives = recordOf(records, facts.name)?.use ?? [];
+  const { cause, raise, notes } = epitaph;
+  const isKnown = facts.record !== 'missing' && facts.record !== 'failed';
 
   const details = el('dl', { class: 'facts' });
-  if (facts.lastRelease) {
-    const date = new Date(facts.lastRelease);
-    const time = el('time', { datetime: facts.lastRelease }, fullDate.format(date));
-    details.append(fact('Last release', time, `, ${ago(facts.lastRelease, now)}`));
+  if (use.length) {
+    const isLost = status === 'dead' || status === 'dying';
+    details.append(fact(isLost ? 'Use instead' : 'Consider', 'act', ...listed(use.map(optionLink), 'or')));
   }
+  if (raise) {
+    const target = el('strong', {}, `${raise.to}${raise.major ? ' (new major version)' : ''}`);
+    details.append(fact(raise.isLower ? 'Change to' : 'Raise to', 'act', target, `. ${raise.reason}`));
+  }
+  if (facts.lastRelease) details.append(fact('Last release', '', ...released(facts.lastRelease, now)));
   if (facts.record === 'found') {
     const count = facts.weeklyDownloads;
-    details.append(fact('Downloads last week', count === undefined ? 'Not available' : compact(count)));
-  }
-  if (alternatives.length) {
-    const links = alternatives.map((option) => externalLink(typeof option === 'string' ? npmPage(option) : option));
-    details.append(fact('Use instead', ...listed(links, 'or')));
+    details.append(fact('Downloads', '', count === undefined ? 'Not available' : `${compact(count)} last week`));
   }
 
   const lifespan = years(facts, status);
   const body = el(
     'div',
     { class: 'stone-body' },
-    el('h3', {}, known ? externalLink(npmPage(facts.name)) : facts.name),
+    sides(),
+    el('h3', {}, isKnown ? externalLink(npmPage(facts.name)) : facts.name),
     lifespan && el('p', { class: 'years' }, lifespan),
     el('p', { class: 'status' }, statusNames[status]),
-    el('p', { class: 'cause' }, cause),
+    el('p', { class: cause.length > 110 ? 'cause cause-long' : 'cause' }, ...breakable(cause)),
     details.childElementCount > 0 && details,
-    notes.length > 0 && el('ul', { class: 'notes' }, ...notes.map(noteItem)),
+    notes.length > 0 && el('ul', { class: 'notes', role: 'list' }, ...notes.map(noteItem)),
   );
-  return el('li', { class: `grave grave-${status}` }, el('div', { class: 'plot' }, el('div', { class: 'stone' }, capImage(status, 'stone-cap'), body)));
+  const plot = el('div', { class: 'plot' }, el('div', { class: 'stone' }, capImage(status), body));
+  return el('li', { class: `grave grave-${status}`, tabindex: '-1' }, plot);
 }
+
+/** A low marker for a package with nothing to report. */
+function renderFootstone({ facts }: Grave, now: Date): HTMLLIElement {
+  const { height, outline } = caps.alive;
+  const body = el(
+    'div',
+    { class: 'stone-body' },
+    sides(),
+    externalLink(npmPage(facts.name)),
+    facts.lastRelease && el('time', { datetime: facts.lastRelease }, ago(facts.lastRelease, now)),
+  );
+  const cap = svg(`0 0 300 ${height}`, 'stone-cap', { outline });
+  return el('li', { class: 'footstone', tabindex: '-1' }, el('div', { class: 'plot' }, el('div', { class: 'stone' }, cap, body)));
+}
+
+export const renderGrave = (grave: Grave, now: Date): HTMLLIElement =>
+  isHealthy(grave) ? renderFootstone(grave, now) : renderStone(grave, now);

@@ -34,7 +34,7 @@ export interface Facts {
   archive: ArchiveCheck;
 }
 
-export type Cause = 'deprecated' | 'retired' | 'archived' | 'vulnerable' | 'quiet';
+export type Cause = 'malware' | 'removed' | 'deprecated' | 'retired' | 'archived' | 'vulnerable' | 'quiet';
 
 export interface Verdict {
   status: Status;
@@ -47,10 +47,13 @@ export interface Source {
   url: string;
 }
 
+/** An npm package by name, or a platform feature with a link to its docs. */
+export type Option = string | Source;
+
 /** One entry of the hand-written list. */
 export interface PackageRecord {
-  /** What to use instead: npm packages by name, or platform features with a docs link. */
-  use?: (string | Source)[];
+  /** What to use instead. */
+  use?: Option[];
   /** The maintainers said the package is finished. Counts as dead. */
   retired?: Source;
   /** Something worth knowing that does not change the status. */

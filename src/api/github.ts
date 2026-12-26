@@ -1,4 +1,4 @@
-import { getJson, mapLimit } from '../http.ts';
+import { getJson, HttpError, mapLimit } from '../http.ts';
 
 export type RepoState = 'archived' | 'active' | 'gone' | 'unchecked';
 
@@ -8,7 +8,8 @@ type Cache = Record<string, { archived: boolean; at: number }>;
 
 function readCache(): Cache {
   try {
-    return (JSON.parse(localStorage.getItem(cacheKey) ?? '{}') as Cache | null) ?? {};
+    // Spreading turns anything else that may be stored there into a plain object.
+    return { ...(JSON.parse(localStorage.getItem(cacheKey) ?? '{}') as Cache) };
   } catch {
     return {};
   }
@@ -24,8 +25,8 @@ function writeCache(cache: Cache): void {
 
 /**
  * Asks GitHub whether repositories are archived, in the order given. Without a
- * login it answers 60 times an hour, so results are cached and the first refusal
- * ends the round.
+ * login it answers 60 times an hour, so results are cached and reaching the limit
+ * ends the round. Other failures only affect their own repository.
  */
 export async function fetchRepoStates(repos: string[], now: Date): Promise<Map<string, RepoState>> {
   const cache = readCache();
@@ -46,8 +47,8 @@ export async function fetchRepoStates(repos: string[], now: Date): Promise<Map<s
       const answer = await getJson<{ archived: boolean }>(`https://api.github.com/repos/${repo}`, {}, 0);
       if (answer) cache[repo] = { archived: answer.archived, at: now.getTime() };
       states.set(repo, !answer ? 'gone' : answer.archived ? 'archived' : 'active');
-    } catch {
-      refused = true;
+    } catch (error) {
+      if (error instanceof HttpError && (error.status === 403 || error.status === 429)) refused = true;
       states.set(repo, 'unchecked');
     }
   });

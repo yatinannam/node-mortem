@@ -30,8 +30,13 @@ export function svg(viewBox: string, className: string, paths: Record<string, st
   return image;
 }
 
+/** Opens in a new tab, because the results would be lost otherwise. #new-tab says so to screen readers. */
 export const externalLink = ({ text, url }: Source): HTMLAnchorElement =>
-  el('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, text);
+  el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', 'aria-describedby': 'new-tab' }, ...breakable(text, /(?<=[/.])/));
+
+/** Text that may break at the given places, so long addresses do not break in the middle of a word. */
+export const breakable = (text: string, places = /(?<=\/)(?!\/)/): Node[] =>
+  text.split(places).flatMap((part, i) => [...(i ? [el('wbr')] : []), document.createTextNode(part)]);
 
 export function byId<T extends HTMLElement>(id: string, type: new () => T): T {
   const element = document.getElementById(id);
