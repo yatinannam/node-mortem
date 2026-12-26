@@ -69,5 +69,9 @@ as retired needs a link to a statement by its maintainers.
 - [Plan](docs/plan.md): modules and tasks
 - [Changelog](CHANGELOG.md)
 
-Fonts: IM Fell English and Alegreya Sans, both under the SIL Open Font License.
-The licences are in `public/licenses`.
+## Licence
+
+The code is under the [MIT License](LICENSE).
+
+The fonts, IM Fell English and Alegreya Sans, are under the SIL Open Font License.
+Their licences are in `public/licenses`.

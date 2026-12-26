@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The code is now under the MIT License.
+
 ## 1.1.1 (2026-12-26)
 
 - A pasted version that is reported as malware is always named, first on the page and
