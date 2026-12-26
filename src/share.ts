@@ -1,19 +1,14 @@
 import { fullYears } from './classify.ts';
 import { caps, silhouette } from './shapes.ts';
 import { chooseStones, countOf, headline, statusNames, tally, years, type Grave } from './summary.ts';
+import { currentTheme, palettes, type Palette } from './theme.ts';
 import type { Cause, Status } from './types.ts';
 
-const paper = '#dde2da';
-const stone = '#eff1ec';
-const ink = '#1d2833';
-const faded = '#4c5963';
-const madder = '#7a2b3b';
-const moss = '#3f5c3b';
 const serif = '"IM Fell English", Georgia, serif';
 const sans = '"Alegreya Sans", system-ui, sans-serif';
 const ground = 520;
 
-const statusColour: Record<Status, string> = { dead: madder, dying: madder, zombie: ink, unmarked: ink, alive: moss };
+const statusColour: Record<Status, keyof Palette> = { dead: 'madder', dying: 'madder', zombie: 'ink', unmarked: 'ink', alive: 'moss' };
 
 const shortCauses: Partial<Record<Cause, string>> = {
   malware: 'Malware',
@@ -40,7 +35,8 @@ function fitText(c: CanvasRenderingContext2D, text: string, x: number, y: number
   c.fillText(shown, x, y);
 }
 
-function drawStone(c: CanvasRenderingContext2D, grave: Grave, x: number, width: number, height: number, now: Date) {
+function drawStone(c: CanvasRenderingContext2D, colours: Palette, grave: Grave, x: number, width: number, height: number, now: Date) {
+  const { stone, ink, faded } = colours;
   const { status } = grave.verdict;
   const cap = caps[status];
   const scale = width / 300;
@@ -83,15 +79,14 @@ function drawStone(c: CanvasRenderingContext2D, grave: Grave, x: number, width: 
   fitText(c, grave.facts.name, middle, capHeight + 34, room, 36, serif);
   c.fillStyle = faded;
   fitText(c, years(grave.facts, status) ?? '', middle, capHeight + 61, room, 22, serif);
-  c.fillStyle = ink;
-  c.fillStyle = statusColour[status];
+  c.fillStyle = colours[statusColour[status]];
   fitText(c, statusNames[status], middle, capHeight + 98, room, 30, serif);
   c.fillStyle = ink;
   fitText(c, shortCause(grave, now), middle, capHeight + 130, room, 24, sans);
   c.restore();
 }
 
-function drawGround(c: CanvasRenderingContext2D, width: number, height: number) {
+function drawGround(c: CanvasRenderingContext2D, { paper, ink }: Palette, width: number, height: number) {
   c.fillStyle = paper;
   c.fillRect(0, ground, width, height - ground);
   c.strokeStyle = ink;
@@ -126,7 +121,14 @@ function title(graves: Grave[], link: string | undefined): string {
 }
 
 /** Every package as a small shape behind the four large stones. Shapes only, so no private name shows. */
-function drawRidge(c: CanvasRenderingContext2D, graves: Grave[], base: number, left: number, width: number) {
+function drawRidge(
+  c: CanvasRenderingContext2D,
+  { stone, ink, madder }: Palette,
+  graves: Grave[],
+  base: number,
+  left: number,
+  width: number,
+) {
   const step = Math.min(46, width / graves.length);
   const size = Math.max(3, step * 0.78);
   c.lineWidth = 1.5;
@@ -163,6 +165,8 @@ export async function drawShareImage(
   await Promise.all([document.fonts.load(`40px ${serif}`), document.fonts.load(`20px ${sans}`)]);
 
   const { width, height } = canvas;
+  const colours = palettes[currentTheme()];
+  const { paper, ink, faded } = colours;
   c.textAlign = 'left';
   c.fillStyle = paper;
   c.fillRect(0, 0, width, height);
@@ -170,16 +174,16 @@ export async function drawShareImage(
   fitText(c, title(graves, link), 60, 88, 1080, 70, serif);
   fitText(c, `${tally(graves)}, out of ${graves.length}`, 62, 142, 1076, 42, sans);
 
-  drawRidge(c, graves, 236, 60, 1080);
+  drawRidge(c, colours, graves, 236, 60, 1080);
   c.fillStyle = paper;
   c.fillRect(0, 237, width, ground - 237);
 
   const stones = chooseStones(graves);
   const stoneWidth = 246;
   const gap = (width - 120 - 4 * stoneWidth) / 3;
-  stones.forEach((grave, i) => drawStone(c, grave, 60 + i * (stoneWidth + gap), stoneWidth, 256 - (i % 2) * 12, now));
+  stones.forEach((grave, i) => drawStone(c, colours, grave, 60 + i * (stoneWidth + gap), stoneWidth, 256 - (i % 2) * 12, now));
 
-  drawGround(c, width, height);
+  drawGround(c, colours, width, height);
   c.fillStyle = ink;
   c.textAlign = 'left';
   fitText(c, 'Node Mortem', 60, 596, 400, 36, serif);

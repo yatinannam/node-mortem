@@ -116,3 +116,19 @@ page is about 2,300 pixels tall at 1280 pixels wide.
 
 **Not tested:** real screen readers, Safari, Firefox, real touch devices, a file dragged
 from the operating system (the checks used simulated drops).
+
+## The e18e list, for version 1.3
+
+`module-replacements` 3.5.0 (MIT), read on 2026-12-26, names 1,031 packages. 31 were already in the
+hand-written list. After dropping stale suggestions 1,014 remain, 24 of them with only a guide
+for a package that has hand-written advice. Together both lists cover 1,080 packages.
+
+- 18 suggestions were left out: 16 packages without a release in two years, and two names that
+  are not on npm.
+- In a sample of twelve small packages, ten gained advice. The other two are alive.
+- The list weighs 25 kB compressed and loads beside the page.
+
+**Sound.** Nobody has judged the sounds by ear yet. They were measured: none clips, all end by
+themselves, and the first versions of the wind and the earth were too quiet and were raised.
+
+**Tests.** 20 of 20 deliberate mistakes in the new code were noticed.

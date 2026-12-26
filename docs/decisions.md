@@ -47,6 +47,7 @@ Newest last. Each entry says what was decided and why.
     still be removed first. (Replaced by 27.)
 22. **Considered and left out:** examining on paste, dark mode, fog, sound, hover
     tilt, a health score. Each adds noise or makes a claim the data does not support.
+    (Dark mode and sound came later, at the wish of the owner: see 38 and 39.)
 23. **Tests run in a job that cannot publish.** Only the deploy job holds the rights
     for GitHub Pages.
 24. **A malware report is never dropped.** It counts even when the rest of the answer is
@@ -76,3 +77,20 @@ Newest last. Each entry says what was decided and why.
     tall, the advice was under the fold for every dead package of the example.
 34. **The page never changes its width.** Scroll bars that came and went with the height of
     a stone moved every button by 16 pixels.
+35. **Borrowed advice only for packages in trouble.** The e18e list has another goal: fewer
+    and smaller dependencies. It suggests leaving `express` and `axios`, which are healthy.
+    This page only speaks up when something is wrong.
+36. **The hand-written list wins.** Where both know a package, only e18e's guide is added.
+37. **Nobody is sent to a package this page would call a zombie.** The script that writes the
+    borrowed list drops suggestions that are deprecated or without a release in two years. That
+    removed good packages such as `picocolors` and `dequal`, which may simply be finished, but
+    an exception would contradict the stones. Features of Bun and Deno only are left out too.
+38. **Night is the same engraving with light ink on dark stone,** not a second design. The
+    colours are pairs in one place of the style sheet. A small script sets the theme before
+    the first paint. It is a file of its own, because the security policy forbids scripts
+    inside the page.
+39. **Sound is off until asked for.** A page that starts making noise in an office gets
+    closed. The sounds are made by the browser, so nothing is downloaded and no recording
+    needs a licence. A sound the browser held back is dropped, not played late.
+40. **The borrowed list loads beside the page, not before it.** It is 25 kB compressed. If it
+    fails to load, the page says that part of the advice is missing.

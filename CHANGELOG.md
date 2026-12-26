@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.3.0 (2026-12-26)
+
+Added
+
+- Replacement advice for almost 1,000 more packages, from the `module-replacements` list of
+  the e18e community. It appears only on dead, dying and zombie stones.
+- "Without it": for small packages, how to do the same in your own code.
+- "Guide": a page that explains the change, where e18e has one.
+- Night. It follows the system until the visitor chooses. The share image has a night
+  version too.
+- Sound, off until asked for: a bell for the dead, stone, earth, wind, an owl and a bird.
+- A hand at the foot of every zombie's stone.
+
+Changed
+
+- The weekly check covers the new list as well, 154 suggested packages and 348 pages.
+- The ground takes the colours of the visitor in high contrast mode.
+
 ## 1.2.0 (2026-12-26)
 
 Added

@@ -11,6 +11,13 @@ function listed(options: Option[]): string {
   return names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names.at(-1)}` : (names[0] ?? '');
 }
 
+/** How to do without the package, and where to read more. Only short code fits in a list. */
+function help({ tip, guide }: Grave): string {
+  const { text, example } = tip ?? {};
+  const isShort = example && !/[\n`]/.test(example);
+  return `${text ? ` Without it: ${text}${isShort ? ` ${code(example)}` : ''}` : ''}${guide ? ` [How to switch](${guide}).` : ''}`;
+}
+
 const reasons: Partial<Record<Grave['verdict']['causes'][number], string>> = {
   malware: 'its latest version is reported as malware',
   removed: 'its latest version looks like the placeholder npm leaves when it removes a package',
@@ -19,9 +26,10 @@ const reasons: Partial<Record<Grave['verdict']['causes'][number], string>> = {
   archived: 'its GitHub repository is archived',
 };
 
-function task({ facts, verdict, epitaph, use }: Grave): string | undefined {
+function task(grave: Grave): string | undefined {
+  const { facts, verdict, epitaph, use } = grave;
   const name = code(facts.name);
-  const alternatives = use.length ? ` Use ${listed(use)}.` : '';
+  const alternatives = (use.length ? ` Use ${listed(use)}.` : '') + help(grave);
   const cause = verdict.causes[0];
   if (verdict.status === 'dead') {
     const report = cause === 'removed' && verdict.causes.includes('malware') ? ' There is a malware report under this name.' : '';
@@ -29,7 +37,7 @@ function task({ facts, verdict, epitaph, use }: Grave): string | undefined {
     return `Replace ${name}: ${(cause && reasons[cause]) ?? 'dead'}.${report}${range}${alternatives}`;
   }
   if (verdict.status === 'dying') return `Replace ${name}. ${epitaph.cause}${alternatives}`;
-  const maybe = use.length ? ` Possible replacement: ${listed(use)}.` : '';
+  const maybe = (use.length ? ` Possible replacement: ${listed(use)}.` : '') + help(grave);
   const known = facts.latestAdvisories?.length ?? 0;
   if (epitaph.raise) {
     const { to, major, isLower, reason } = epitaph.raise;

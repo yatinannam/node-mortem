@@ -7,7 +7,12 @@ are dead, dying or just very quiet, what killed them, and who should take over.
 
 ### [Visit the graveyard](https://yatinannam.github.io/node-mortem/)
 
-[![Share image titled "Here lie my dependencies". Four headstones: request and react-scripts are dead, faker is dying, once is a zombie](public/preview.png)](https://yatinannam.github.io/node-mortem/)
+<a href="https://yatinannam.github.io/node-mortem/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/preview-night.png">
+    <img src="public/preview.png" alt="Share image titled Here lie my dependencies. Four headstones: request and react-scripts are dead, faker is dying, once is a zombie">
+  </picture>
+</a>
 
 Free. No login. No séance required.
 
@@ -31,11 +36,15 @@ That is why a zombie is not a corpse.
 - **The whole yard at a glance.** One small stone per package, the worst first. They rise when
   the last check is in. Pick one to read its headstone.
 - **A cause of death,** with sources, the last release and weekly downloads.
-- **A successor,** chosen by hand for 90 well-known packages.
+- **A successor.** 90 well-known packages have one chosen by hand. Almost 1,000 more come from
+  the [e18e](https://e18e.dev) community, and small packages come with the line of code that
+  replaces them.
 - **A to-do list** in Markdown, ready to paste into an issue.
 - **A link for any public repository,** such as
   [`?repo=bower/bower`](https://yatinannam.github.io/node-mortem/?repo=bower/bower).
 - **A share image,** for when the team needs to see it to believe it.
+- **Night,** with stars. It follows your system until you choose.
+- **Sound,** if you ask for it. The bell tolls for the dead. Zombies wave.
 
 When a check could not run, the stone says so. The coroner does not guess.
 
@@ -45,7 +54,7 @@ The pasted file never leaves your browser. Only package names, versions and the 
 of their GitHub repositories are sent, to [deps.dev](https://deps.dev), npm,
 [OSV](https://osv.dev) and GitHub. The page carries a security policy that blocks
 requests to any other host. Archive answers are cached in your browser. There is no
-tracking. Only a GitHub link shows up in the address bar, never a file.
+tracking. The page remembers two things, in your browser only: day or night, and sound on or off. Only a GitHub link shows up in the address bar, never a file.
 
 One warning: a private package name in the file is still sent to deps.dev and the npm
 registry to see if it exists. If the name itself is a secret, remove it first.
@@ -66,7 +75,8 @@ npm run dev            # local site
 npm test               # unit tests, no network
 npm run typecheck
 npm run build
-npm run check:records  # checks the hand-written list against live data
+npm run check:records  # checks all replacement advice against live data
+npm run update:borrowed  # writes the borrowed list again, without what has gone stale
 ```
 
 Pushing to `main` tests, builds and deploys the site.
@@ -91,7 +101,9 @@ The code is under the [MIT License](LICENSE). Take it, change it, haunt people w
 
 The page also contains [GSAP](https://gsap.com), which is free to use under its own
 [standard licence](https://gsap.com/standard-license) but is not open source, and
-[Lenis](https://github.com/darkroomengineering/lenis) (MIT).
+[Lenis](https://github.com/darkroomengineering/lenis) (MIT). Most of the replacement advice
+comes from [module-replacements](https://github.com/es-tooling/module-replacements) (MIT), the
+work of the e18e community.
 
 The fonts, IM Fell English and Alegreya Sans, are under the SIL Open Font License.
 All of these licences are in `public/licenses`.

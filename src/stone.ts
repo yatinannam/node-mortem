@@ -1,5 +1,6 @@
 import { breakable, el, externalLink, svg } from './dom.ts';
 import { ago, compact, type Note } from './epitaph.ts';
+import { hand } from './scenery.ts';
 import { caps, silhouette } from './shapes.ts';
 import { statusNames, years, type Grave } from './summary.ts';
 import type { Option, Source, Status } from './types.ts';
@@ -42,11 +43,15 @@ function noteItem(note: Note): HTMLElement {
 const fact = (name: string, className: string, ...value: (Node | string)[]) =>
   el('div', { class: className }, el('dt', {}, name), el('dd', {}, ...value));
 
+/** Text with code between backticks. */
+const coded = (text: string): (Node | string)[] =>
+  text.split('`').map((part, i) => (i % 2 ? el('code', {}, part) : part));
+
 function released(date: string, now: Date): (Node | string)[] {
   return [el('time', { datetime: date }, monthAndYear.format(new Date(date))), `, ${ago(date, now)}`];
 }
 
-export function renderStone({ facts, verdict, epitaph, use }: Grave, now: Date): HTMLElement {
+export function renderStone({ facts, verdict, epitaph, use, tip, guide }: Grave, now: Date): HTMLElement {
   const { status } = verdict;
   const { cause, raise, notes } = epitaph;
   const isKnown = facts.record !== 'missing' && facts.record !== 'failed';
@@ -56,6 +61,11 @@ export function renderStone({ facts, verdict, epitaph, use }: Grave, now: Date):
     const isLost = status === 'dead' || status === 'dying';
     details.append(fact(isLost ? 'Use instead' : 'Consider', 'act', ...listed(use.map(optionLink), 'or')));
   }
+  if (tip) {
+    const { text, example } = tip;
+    details.append(fact('Without it', 'act tip', ...coded(text), ...(example ? [el('pre', {}, el('code', {}, example))] : [])));
+  }
+  if (guide) details.append(fact('Guide', '', externalLink({ text: 'How to switch, by e18e', url: guide })));
   if (raise) {
     const target = el('strong', {}, `${raise.to}${raise.major ? ' (new major version)' : ''}`);
     details.append(fact(raise.isLower ? 'Change to' : 'Raise to', 'act', target, `. ${raise.reason}`));
@@ -78,6 +88,6 @@ export function renderStone({ facts, verdict, epitaph, use }: Grave, now: Date):
     details.childElementCount > 0 && details,
     notes.length > 0 && el('ul', { class: 'notes', role: 'list' }, ...notes.map(noteItem)),
   );
-  const plot = el('div', { class: 'soil' }, el('div', { class: 'stone' }, capImage(status), body));
+  const plot = el('div', { class: 'soil' }, el('div', { class: 'stone' }, capImage(status), body), status === 'zombie' && hand());
   return el('article', { class: `grave grave-${status}` }, plot);
 }

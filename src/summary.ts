@@ -1,6 +1,6 @@
 import { allowsMalware, classify, recordOf, type Records } from './classify.ts';
 import { epitaph, type Epitaph } from './epitaph.ts';
-import type { Facts, Option, Status, Verdict } from './types.ts';
+import type { Advice, Facts, Status, Verdict } from './types.ts';
 
 /** Worst first. This is the order of the page. */
 export const statuses: Status[] = ['dead', 'dying', 'zombie', 'unmarked', 'alive'];
@@ -13,22 +13,29 @@ export const statusNames: Record<Status, string> = {
   alive: 'Alive',
 };
 
-export interface Grave {
+export interface Grave extends Advice {
   facts: Facts;
   verdict: Verdict;
   epitaph: Epitaph;
-  /** What to use instead, from the hand-written list. */
-  use: Option[];
 }
 
-/** Judges a package and writes its stone. */
-export function bury(facts: Facts, now: Date, records: Records): Grave {
+const isTroubled = ({ status }: Verdict): boolean => status === 'dead' || status === 'dying' || status === 'zombie';
+
+/**
+ * Judges a package and writes its stone. Advice from `borrow` only counts for packages in
+ * trouble, because that list also suggests smaller packages in place of healthy ones.
+ */
+export function bury(facts: Facts, now: Date, records: Records, borrow?: (name: string) => Advice | undefined): Grave {
   const verdict = classify(facts, now, records);
+  const own = recordOf(records, facts.name)?.use;
+  const borrowed = isTroubled(verdict) ? borrow?.(facts.name) : undefined;
   return {
     facts,
     verdict,
     epitaph: epitaph(facts, verdict, now, records),
-    use: recordOf(records, facts.name)?.use ?? [],
+    use: own ?? borrowed?.use ?? [],
+    tip: own ? undefined : borrowed?.tip,
+    guide: borrowed?.guide,
   };
 }
 

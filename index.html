@@ -15,6 +15,7 @@
     <meta property="og:url" content="https://yatinannam.github.io/node-mortem/" />
     <meta property="og:image" content="https://yatinannam.github.io/node-mortem/preview.png" />
     <meta name="twitter:card" content="summary_large_image" />
+    <script src="/theme.js"></script>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link
       rel="preload"
@@ -39,6 +40,10 @@
 
     <main>
       <section class="intake" id="intake" aria-labelledby="title">
+        <div class="switches" role="group" aria-label="Look and sound">
+          <button type="button" data-switch="sound"><span>Sound</span></button>
+          <button type="button" data-switch="night"><span>Night</span></button>
+        </div>
         <div class="tree" id="tree"></div>
         <div class="slab" id="slab">
           <div class="slab-cap" id="slab-cap"></div>
@@ -67,9 +72,9 @@
               <button class="button" id="examine" type="submit">Examine dependencies</button>
               <p class="tries">
                 Nothing at hand? Try
-                <button class="link-button" id="example" type="button">an old app</button>,
+                <span><button class="link-button" id="example" type="button">an old app</button>,</span>
                 <button class="link-button" data-repo="bower/bower" type="button">bower/bower</button> or
-                <button class="link-button" data-repo="expressjs/express" type="button">expressjs/express</button>.
+                <span><button class="link-button" data-repo="expressjs/express" type="button">expressjs/express</button>.</span>
               </p>
               <p class="fine" id="privacy">
                 The file stays in your browser. Only package names, versions and their GitHub repositories are looked
@@ -89,6 +94,10 @@
         <div class="yard-top">
           <p class="origin" id="origin"></p>
           <button class="link-button" id="another" type="button">Examine another</button>
+          <div class="switches" role="group" aria-label="Look and sound">
+            <button type="button" data-switch="sound"><span>Sound</span></button>
+            <button type="button" data-switch="night"><span>Night</span></button>
+          </div>
           <div class="actions">
             <button class="link-button" id="copy-link" type="button" hidden>Copy link</button>
             <button class="button button-plain" id="copy-list" type="button">Copy to-do list</button>
@@ -126,9 +135,14 @@
         <button class="link-button" type="button" data-rules>How a verdict is reached</button>
         <a href="https://github.com/yatinannam/node-mortem">Source code</a>
       </p>
+      <div class="switches" role="group" aria-label="Look and sound">
+        <button type="button" data-switch="sound"><span>Sound</span></button>
+        <button type="button" data-switch="night"><span>Night</span></button>
+      </div>
       <p>
         Data from <a href="https://deps.dev">deps.dev</a>, <a href="https://www.npmjs.com">npm</a>,
-        <a href="https://osv.dev">OSV</a> and <a href="https://github.com">GitHub</a>. Replacements are chosen by hand.
+        <a href="https://osv.dev">OSV</a> and <a href="https://github.com">GitHub</a>. Replacements are chosen by hand or
+        come from <a href="https://e18e.dev">e18e</a>.
       </p>
     </footer>
 

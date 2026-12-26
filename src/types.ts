@@ -50,6 +50,20 @@ export interface Source {
 /** An npm package by name, or a platform feature with a link to its docs. */
 export type Option = string | Source;
 
+/** How to do without a package. The text marks code with backticks. */
+export interface Tip {
+  text: string;
+  example?: string | undefined;
+}
+
+/** What to do instead of using a package. */
+export interface Advice {
+  use: Option[];
+  tip?: Tip | undefined;
+  /** Address of a page that explains the change. */
+  guide?: string | undefined;
+}
+
 /** One entry of the hand-written list. */
 export interface PackageRecord {
   /** What to use instead. */

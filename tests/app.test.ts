@@ -43,7 +43,7 @@ async function answer(input: string | URL | Request, init?: RequestInit): Promis
   }
   if (url.startsWith('https://api.deps.dev/')) {
     if (gate) await waitFor(gate, init?.signal);
-    return json(history(url.includes('dead')));
+    return json(history(/dead|is-odd/.test(url)));
   }
   if (url.startsWith('https://api.osv.dev/')) {
     const { queries } = JSON.parse(String(init?.body)) as { queries: unknown[] };
@@ -373,4 +373,15 @@ it('says the choice where an open sheet can be heard, and has nowhere to go with
   expect($<HTMLButtonElement>('#next').disabled).toBe(true);
   $('#plots button').click();
   expect(text('#detail-content [role=status]')).toMatch(/^a, alive\. /);
+});
+
+it('borrows advice for the dead and leaves the living alone', async () => {
+  examine(pack('is-odd', 'is-number'));
+  await settled();
+  expect(text('#detail h2')).toBe('is-odd');
+  expect(text('#detail .tip pre')).toBe('(n % 2) === 1');
+  $('#next').click();
+  expect(text('#detail h2')).toBe('is-number');
+  expect(document.querySelector('#detail .tip')).toBeNull();
+  expect(text('#progress')).toBe('');
 });

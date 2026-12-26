@@ -54,6 +54,7 @@ The first matching rule wins.
 Wording: a zombie stone says the package is quiet and "may simply be finished".
 If the vulnerability check failed, the stone says so and makes no claim.
 Replacements read "Use instead" on dead and dying stones, and "Consider" on others.
+"Without it" explains how to do the same without any package.
 
 Malware is recognised by advisories whose id starts with `MAL-`, placeholders by
 versions such as `0.0.1-security`. Both come before every other stone. Anyone could
@@ -70,6 +71,15 @@ offer. The lowest version allowed by the pasted range is checked separately. If
 it has vulnerabilities that the latest version does not, the stone suggests
 raising the range, or going back if the latest version is the lower one. A `package.json` holds ranges, not installed versions, so the
 page never claims to know what is installed.
+
+## Replacement advice
+
+Two lists. `src/records.ts` is written by hand and always wins. `src/borrowed.json` is
+written by `npm run update:borrowed` from the `module-replacements` package of the e18e
+community, and is used only for dead, dying and zombie packages. That script checks every
+suggestion and page first and leaves out what has gone stale. To take over a new version of
+the list, update the package and run the script again, then read the difference before
+committing it: the texts are written by others.
 
 ## Data flow
 
@@ -110,12 +120,19 @@ stone, its ornament and a written label, never by colour alone.
 
 - Paper `#DDE2DA`, stone `#EFF1EC`, ink `#1D2833`, faded ink `#4C5963`,
   madder `#7A2B3B`, moss `#3F5C3B`.
+- By night the ink is light and the stone dark: paper `#1B2632`, stone `#293643`, ink
+  `#DBE2D8`, faded ink `#A3B1B3`, madder `#EC9A96`, moss `#A5C795`. Stars stand around the
+  first stone. A test keeps text readable in both sets.
 - IM Fell English for names and headings. Alegreya Sans for facts and controls.
   Both are self-hosted, so no font service sees visitors.
 - Motion answers an action. The large stone sinks when an examination starts, the small
   stones rise when it ends, the chosen headstone rises, and the willow moves once when
   the page opens. Someone stepping through quickly sees each stone at once, without
   motion. Everything is off when the visitor asks for reduced motion.
+- A hand comes up at the foot of a zombie's stone. The night spreads from its switch.
+- Sound answers an action too, and only after the visitor has switched it on: earth when the
+  stone sinks, one toll when there are dead, a bird when nobody is dead or dying, stone when
+  a headstone is chosen, wind in the willow, an owl for the night.
 
 ## The page
 
@@ -143,7 +160,8 @@ nothing: the message appears on the screen that is on show, and a finished resul
 
 ## The weekly check
 
-Replacement advice goes stale. Every Monday a GitHub Action runs `npm run check:records`.
+Replacement advice goes stale. Every Monday a GitHub Action runs `npm run check:records`,
+which covers both lists.
 If it fails twice within a few minutes, it opens an issue with the list of problems, or
 updates the one that is open. The next check that passes closes it. The job installs
 nothing, because it holds the right to write issues.

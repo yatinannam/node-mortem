@@ -33,16 +33,35 @@ export function bringIntoView(element: Element): void {
   element.scrollIntoView({ block: 'nearest', behavior: 'instant' });
 }
 
-/** One gust of wind through the willow. */
-export function gust(tree: SVGSVGElement): void {
+/** One gust of wind through the willow. Returns whether it blew: never two at a time. */
+export function gust(tree: SVGSVGElement): boolean {
   const strands = tree.querySelectorAll('.strands');
-  if (isStill() || gsap.isTweening(strands)) return;
+  if (isStill() || gsap.isTweening(strands)) return false;
   gsap.to(strands, {
     keyframes: { skewX: [0, 2.6, -1.6, 0.9, -0.4, 0], ease: 'none', easeEach: 'sine.inOut' },
     transformOrigin: '50% 0%',
     duration: 6,
     stagger: 0.12,
   });
+  return true;
+}
+
+/** Runs `change` and lets the new look spread over the page from where `from` is. */
+export function reveal(from: Element, change: () => void): void {
+  if (isStill() || !('startViewTransition' in document)) return change();
+  const { left, top, width, height } = from.getBoundingClientRect();
+  const [x, y] = [left + width / 2, top + height / 2];
+  const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  const at = `at ${x}px ${y}px`;
+  document.startViewTransition(change).ready.then(
+    () =>
+      document.documentElement.animate(
+        { clipPath: [`circle(0 ${at})`, `circle(${radius}px ${at})`] },
+        { duration: 550, easing: 'cubic-bezier(0.45, 0, 0.2, 1)', pseudoElement: '::view-transition-new(root)' },
+      ),
+    // Skipped, for example in a hidden tab. The change has happened all the same.
+    () => undefined,
+  );
 }
 
 /** The large stone goes into the ground, then `next` runs. Out of reach at once, so no press counts twice. */
@@ -81,4 +100,6 @@ export function raiseOne(stone: Element): void {
   lastRise = now;
   if (isStill() || isHurried) return;
   gsap.from(stone, { yPercent: 100, duration: 0.42, ease: 'expo.out', clearProps: 'transform' });
+  const hand = stone.parentElement?.querySelector('.hand');
+  if (hand) gsap.from(hand, { yPercent: 110, delay: 0.55, duration: 0.8, ease: 'back.out(1.8)', clearProps: 'transform' });
 }

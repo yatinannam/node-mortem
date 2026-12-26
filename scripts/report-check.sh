@@ -18,11 +18,11 @@ fi
 
 body=$(mktemp)
 {
-  echo 'The weekly check of `src/records.ts` found problems.'
+  echo 'The weekly check of the replacement advice found problems.'
   echo
   cat "$report"
   echo
-  echo 'Fix the entries, then run `npm run check:records`. The issue closes itself after the next check that passes.'
+  echo 'Advice written by hand is in `src/records.ts`. For the rest, `npm run update:borrowed` drops whatever has gone stale. Then run `npm run check:records`. The issue closes itself after the next check that passes.'
 } > "$body"
 
 if [ -n "$number" ]; then

@@ -18,6 +18,7 @@ modules fetch. `inquest.ts` runs them in order. The page renders the result.
 | `src/classify.ts` | `classify(facts, now, records): Verdict`, `fullYears(...)` |
 | `src/epitaph.ts` | `epitaph(facts, verdict, now, records): Epitaph` |
 | `src/records.ts` | `records`: replacements, retirements and notes, written by hand |
+| `src/borrowed.ts`, `src/borrowed.json` | `borrowedAdvice(name): Advice \| undefined`, from the e18e community |
 | `src/source.ts` | `parseRepoLink(text)`, `rawUrl(place)`, `shortLink(place)` |
 | `src/http.ts` | `getJson`, `getText`, `mapLimit`, `startClock` |
 | `src/api/*.ts` | One file per service |
@@ -29,11 +30,15 @@ modules fetch. `inquest.ts` runs them in order. The page renders the result.
 | `src/detail.ts` | `Detail`: the chosen headstone, beside the yard or in a sheet |
 | `src/files.ts` | `takeFiles(take, refuse)`: drop and choose |
 | `src/motion.ts` | Every use of GSAP and Lenis |
+| `src/theme.ts`, `public/theme.js` | Day and night, and the colours of the share image |
+| `src/sound.ts` | `play(name)`: every sound, made with Web Audio |
+| `src/switches.ts`, `src/memory.ts` | The two switches and what the browser remembers |
 | `src/sharing.ts` | Buttons that copy, share and download |
 | `src/todo.ts` | `toMarkdown(...)` |
 | `src/share.ts` | `drawShareImage(...)` |
 | `src/main.ts` | The two screens, history and page wiring |
-| `scripts/check-records.ts` | Checks the hand-written list against live data |
+| `scripts/check-records.ts` | Checks both lists against live data |
+| `scripts/update-borrowed.ts` | Writes `src/borrowed.json` |
 | `scripts/report-check.sh` | Keeps one issue about the weekly check |
 
 ## Tasks
@@ -63,6 +68,13 @@ Version 1.2:
 - [x] 16. Two screens: one box to start, the yard with one headstone on show
 - [x] 17. Motion with GSAP and Lenis
 - [x] 18. Whole-page tests with replaced services, browser checks, review
+
+Version 1.3:
+
+- [x] 19. Borrow the e18e list, checked, and only for packages in trouble
+- [x] 20. Night
+- [x] 21. Sound, off by default
+- [x] 22. The zombie's hand
 
 ## Inputs most likely to bite
 

@@ -10,11 +10,13 @@ import { holdInquest } from './inquest.ts';
 import { gust, jumpTo, sink, smoothScrolling, surface } from './motion.ts';
 import { parsePackageJson, type ParseResult } from './parse.ts';
 import { records } from './records.ts';
-import { willow } from './scenery.ts';
+import { stars, willow } from './scenery.ts';
 import { setUpSharing, type Result } from './sharing.ts';
+import { play } from './sound.ts';
 import { parseRepoLink, query, rawUrl, shortLink, type RepoFolder } from './source.ts';
 import { capImage, miniature, sides } from './stone.ts';
 import { bury, countOf, headline, inWords, sortGraves, statuses, statusNames, type Grave } from './summary.ts';
+import { setUpSwitches } from './switches.ts';
 import type { Status } from './types.ts';
 import { Yard } from './yard.ts';
 
@@ -57,6 +59,7 @@ const setSharing = setUpSharing(() => result);
 const yard = new Yard(byId('plots', HTMLUListElement), (grave, isStep) => {
   // On narrow windows arrow keys only move. The sheet opens on Enter or a tap.
   if (isStep && !detail.isBeside) return;
+  play('stone');
   choose(grave);
   detail.open();
 });
@@ -65,6 +68,7 @@ const detail = new Detail({
     const index = chosen ? shown.indexOf(chosen) : -1;
     const next = shown.at((index + by) % shown.length);
     if (!next) return;
+    play('stone');
     choose(next);
     yard.follow(next);
   },
@@ -76,11 +80,21 @@ const detail = new Detail({
   },
 });
 
+/** A large list, so it does not hold up the page. */
+const borrowed = import('./borrowed.ts').then(
+  ({ borrowedAdvice }) => borrowedAdvice,
+  () => undefined,
+);
+
 /* The scenery */
 
 const tree = willow();
 byId('tree', HTMLElement).append(tree);
-tree.addEventListener('pointerenter', () => gust(tree));
+tree.addEventListener('pointerenter', () => {
+  if (gust(tree)) play('wind');
+});
+intake.prepend(stars());
+setUpSwitches();
 byId('slab-cap', HTMLElement).append(capImage('dead'));
 byId('slab-body', HTMLElement).prepend(sides());
 for (const place of document.querySelectorAll<HTMLElement>('[data-stone]')) {
@@ -152,7 +166,10 @@ function showYard(): void {
     summary.focus({ preventScroll: true });
   };
   if (screen === 'yard') enter();
-  else sink(slab, enter);
+  else {
+    play('earth');
+    sink(slab, enter);
+  }
   screen = 'yard';
 }
 
@@ -261,16 +278,20 @@ async function inspect(run: number, parsed: Parsed, label: string, link: string 
     return;
   }
 
-  result.graves = sortGraves(facts.map((one) => bury(one, examinedAt, records)));
+  const borrow = await borrowed;
+  if (signal.aborted) return;
+  result.graves = sortGraves(facts.map((one) => bury(one, examinedAt, records, borrow)));
   finished = run;
   const { graves } = result;
   summary.textContent = headline(graves);
   announcer.textContent = headline(graves);
-  progress.textContent = skipped.length
-    ? `Skipped, because they do not come from the npm registry: ${skipped.join(', ')}.`
-    : detail.isBeside
-      ? ''
-      : 'Choose a stone to read it.';
+  progress.textContent =
+    [
+      skipped.length > 0 && `Skipped, because they do not come from the npm registry: ${skipped.join(', ')}.`,
+      !borrow && 'Part of the replacement list did not load. Reload the page to get all advice.',
+    ]
+      .filter(Boolean)
+      .join(' ') || (detail.isBeside ? '' : 'Choose a stone to read it.');
   filters.replaceChildren(
     filterButton('all', 'All', graves.length),
     ...statuses
@@ -281,6 +302,8 @@ async function inspect(run: number, parsed: Parsed, label: string, link: string 
   show('all');
   yard.raise(shown);
   settle();
+  if (countOf(graves, 'dead')) play('bell');
+  else if (!countOf(graves, 'dying')) play('bird');
 }
 
 /** Takes the text of a package.json or a link to one. A good one ends the examination that is running. */

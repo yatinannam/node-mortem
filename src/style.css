@@ -1,17 +1,42 @@
+/* Every colour by day and by night. The first six are also in theme.ts, for the share image. */
 :root {
-  --paper: #dde2da;
-  --stone: #eff1ec;
-  --ink: #1d2833;
-  --faded: #4c5963;
-  --madder: #7a2b3b;
-  --moss: #3f5c3b;
+  --paper: light-dark(#dde2da, #1b2632);
+  --stone: light-dark(#eff1ec, #293643);
+  --ink: light-dark(#1d2833, #dbe2d8);
+  --faded: light-dark(#4c5963, #a3b1b3);
+  --madder: light-dark(#7a2b3b, #ec9a96);
+  --moss: light-dark(#3f5c3b, #a5c795);
+  --field: light-dark(#fff, #121b25);
+  --hint: light-dark(#66727b, #94a2a7);
+  --dashes: light-dark(#8a9797, #74848c);
+  --shade: light-dark(rgb(29 40 51 / 0.6), rgb(5 9 14 / 0.65));
   --serif: 'IM Fell English', Georgia, serif;
   --sans: 'Alegreya Sans', 'Gill Sans', system-ui, sans-serif;
   --page: min(100% - 2.5rem, 78rem);
   /* Where the ground line sits in grass.svg, measured from the bottom. */
   --soil: 13px;
   --settle: cubic-bezier(0.23, 1, 0.32, 1);
+  color-scheme: light dark;
+}
+
+/* theme.js sets one of these before anything is drawn. */
+[data-theme='day'] {
   color-scheme: light;
+}
+
+[data-theme='night'] {
+  color-scheme: dark;
+}
+
+.is-switching * {
+  transition: none !important;
+}
+
+/* The new colours spread from the switch. The script moves the edge. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
 
 *,
@@ -45,7 +70,7 @@ body {
 
 .had-scroll-bar:has(dialog[open]) {
   /* As dark as the page behind the dialog, for the strip where the bar was. */
-  background: #6a7276;
+  background: linear-gradient(var(--shade) 0 0) var(--paper);
 }
 
 body {
@@ -198,7 +223,7 @@ svg path {
   display: grid;
   place-items: center;
   border: 3px dashed var(--madder);
-  background: rgb(221 226 218 / 0.92);
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
   font: clamp(1.7rem, 5vw, 3rem) / 1.15 var(--serif);
   text-align: center;
   pointer-events: none;
@@ -226,11 +251,99 @@ main {
   content: '';
   position: absolute;
   inset: auto 0 0;
-  height: 26px;
-  background:
-    url('./grass.svg') repeat-x left bottom,
-    linear-gradient(to top, var(--paper) var(--soil), transparent var(--soil));
+  height: var(--soil);
+  background: var(--paper);
   pointer-events: none;
+}
+
+/* The drawing is a mask, so the grass has the colour of the ink by day and by night. */
+.intake::before,
+.grave::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
+  height: 26px;
+  background: var(--ink);
+  mask: url('./grass.svg') repeat-x left bottom;
+  pointer-events: none;
+}
+
+.stars {
+  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 65%;
+  pointer-events: none;
+}
+
+.stars path {
+  fill: var(--ink);
+  stroke: none;
+}
+
+[data-theme='night'] .stars {
+  display: block;
+}
+
+/* Night and sound */
+
+.switches {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.switches button {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0 0.5rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 400 1rem/1.2 var(--sans);
+  cursor: pointer;
+}
+
+.icon {
+  flex: none;
+  width: 1.6rem;
+  height: 1.6rem;
+  overflow: visible;
+}
+
+[aria-pressed='true'] > .icon :is(.moon, .bell) {
+  fill: var(--ink);
+}
+
+[aria-pressed='true'] > .icon :is(.sun, .silent),
+[aria-pressed='false'] > .icon :is(.moon, .ringing) {
+  display: none;
+}
+
+.intake .switches {
+  position: absolute;
+  top: 0.75rem;
+  right: 1.25rem;
+  z-index: 2;
+  /* No star behind the words. */
+  background: var(--paper);
+}
+
+.yard-top .switches span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+footer .switches {
+  display: none;
 }
 
 .tree {
@@ -301,7 +414,7 @@ label {
 
 .box {
   border: 2px solid var(--ink);
-  background: #fff;
+  background: var(--field);
 }
 
 textarea {
@@ -318,7 +431,7 @@ textarea {
 }
 
 textarea::placeholder {
-  color: #66727b;
+  color: var(--hint);
   font-family: var(--sans);
   font-size: 1.125rem;
   opacity: 1;
@@ -342,7 +455,7 @@ textarea::placeholder {
   justify-content: space-between;
   margin: 0 0.55rem 0.55rem;
   padding: 0 0.8rem;
-  border: 2px dashed #8a9797;
+  border: 2px dashed var(--dashes);
   background: var(--stone);
 }
 
@@ -437,6 +550,11 @@ textarea::placeholder {
 .tries {
   margin: 0.7rem 0 0.4rem;
   line-height: 1.6;
+}
+
+/* Keeps the comma and the full stop next to their words. */
+.tries span {
+  white-space: nowrap;
 }
 
 .tries .link-button {
@@ -760,6 +878,7 @@ li > .pit {
 
 /* Hides whatever is below ground. */
 .soil {
+  position: relative;
   display: flow-root;
   clip-path: inset(-3rem -1rem 0 -1rem);
 }
@@ -844,6 +963,23 @@ li > .pit {
   font-weight: 700;
 }
 
+.facts .tip {
+  display: block;
+}
+
+code {
+  font: 0.88em/1.35 ui-monospace, Consolas, 'Liberation Mono', monospace;
+}
+
+pre {
+  margin: 0.35rem 0 0.6rem;
+  padding: 0.5rem 0.7rem 0.6rem;
+  border: 1px solid var(--dashes);
+  background: var(--field);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .notes {
   margin-top: 0.8rem;
   font-size: 1rem;
@@ -868,6 +1004,19 @@ li > .pit {
 
 .grave-dying .stone-body {
   padding-bottom: 2.6rem;
+}
+
+.hand {
+  position: absolute;
+  right: 0.9rem;
+  bottom: -4px;
+  width: 2.1rem;
+  overflow: visible;
+}
+
+.hand .skin {
+  fill: var(--stone);
+  stroke-width: 1.6;
 }
 
 .grave-unmarked .outline,
@@ -935,7 +1084,7 @@ dialog[open] {
 }
 
 dialog::backdrop {
-  background: rgb(29 40 51 / 0.6);
+  background: var(--shade);
 }
 
 dialog .actions {
@@ -1049,6 +1198,11 @@ dialog canvas {
     transform-origin: 50% 100%;
   }
 
+  .switches button:hover {
+    text-decoration: underline 1px;
+    text-underline-offset: 0.18em;
+  }
+
   .button:not(:disabled, [aria-disabled='true']):hover {
     background: var(--stone);
     color: var(--ink);
@@ -1101,6 +1255,26 @@ dialog canvas {
   .slab {
     grid-column: 1;
   }
+
+  /* No room beside the stone. The switches go where its shoulders leave the corners free. */
+  .intake .switches {
+    inset: 0.25rem 0.25rem auto;
+    justify-content: space-between;
+    background: none;
+    pointer-events: none;
+  }
+
+  .intake .switches button {
+    pointer-events: auto;
+  }
+
+  .intake .switches span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
 
 @media (max-width: 34rem) {
@@ -1108,6 +1282,16 @@ dialog canvas {
     flex: 1 0 100%;
     gap: 0.5rem 0.9rem;
     margin-top: 0.25rem;
+  }
+
+  /* The top is full, so the switches are in the footer. */
+  .yard-top .switches {
+    display: none;
+  }
+
+  main:has(#yard:not([hidden])) + footer .switches {
+    display: flex;
+    margin-left: -0.5rem;
   }
 
   .yard-top .button {
@@ -1164,8 +1348,20 @@ dialog canvas {
   }
 
   .stone-cap .outline,
-  .miniature path {
+  .miniature path,
+  .hand .skin {
     fill: Canvas;
+  }
+
+  .intake::before,
+  .grave::before {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+
+  .stars path,
+  [aria-pressed='true'] > .icon :is(.moon, .bell) {
+    fill: CanvasText;
   }
 
   .stone-cap .solid,
