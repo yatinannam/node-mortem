@@ -1,0 +1,38 @@
+name: Check the replacement list
+
+on:
+  schedule:
+    # Mondays, away from the full hour, when GitHub is busy.
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    # The script uses only files of this repository, so nothing is installed.
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: lts/*
+      - name: Check every suggestion and link
+        id: check
+        run: |
+          # A second try, so that a short outage does not open an issue.
+          node scripts/check-records.ts | tee report.md && exit 0
+          sleep 120
+          node scripts/check-records.ts | tee report.md
+        shell: bash
+      - name: Open, update or close the issue
+        if: always() && steps.check.conclusion != 'skipped' && steps.check.conclusion != 'cancelled'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ steps.check.conclusion }}
+        run: bash scripts/report-check.sh "$RESULT" report.md

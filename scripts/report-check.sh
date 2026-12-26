@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Keeps one issue about the replacement list: opens or updates it when the weekly check
+# fails, closes it when the check passes. Usage: report-check.sh success|failure report.md
+set -euo pipefail
+
+result=$1
+report=$2
+title='The replacement list needs attention'
+number=$(gh issue list --state open --limit 200 --json number,title \
+  --jq "map(select(.title == \"$title\"))[0].number // empty")
+
+if [ "$result" = success ]; then
+  if [ -n "$number" ]; then gh issue close "$number" --comment 'The weekly check passes again.'; fi
+  exit 0
+fi
+
+body=$(mktemp)
+{
+  echo 'The weekly check of `src/records.ts` found problems.'
+  echo
+  cat "$report"
+  echo
+  echo 'Fix the entries, then run `npm run check:records`. The issue closes itself after the next check that passes.'
+} > "$body"
+
+if [ -n "$number" ]; then
+  gh issue edit "$number" --body-file "$body"
+else
+  gh issue create --title "$title" --body-file "$body"
+fi

@@ -18,7 +18,8 @@ for (const { use = [], retired, note } of entries) {
 }
 
 const packageProblems = mapLimit([...new Set([...packages, ...suggested])], 8, async (name) => {
-  const history = await fetchHistory(name);
+  const history = await fetchHistory(name).catch(() => 'failed' as const);
+  if (history === 'failed') return `${name}: could not be looked up`;
   if (!history) return `${name}: not found`;
   if (!suggested.has(name)) return undefined;
   if (history.deprecated) return `${name}: suggested, but deprecated`;
@@ -34,5 +35,7 @@ const linkProblems = mapLimit([...links], 6, async (url) => {
 
 const problems = (await Promise.all([packageProblems, linkProblems])).flat().filter(Boolean);
 console.log(`${packages.size} records, ${suggested.size} suggested packages, ${links.size} links`);
-if (problems.length) throw new Error(`Problems found:\n${problems.join('\n')}`);
-console.log('All good.');
+if (problems.length) {
+  console.log(['', ...problems.map((problem) => `- ${problem}`)].join('\n'));
+  process.exitCode = 1;
+} else console.log('All good.');
