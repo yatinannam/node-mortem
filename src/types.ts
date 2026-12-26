@@ -1,0 +1,57 @@
+export type Status = 'dead' | 'dying' | 'zombie' | 'alive' | 'unmarked';
+
+/** One npm package named in the pasted file. */
+export interface Dependency {
+  name: string;
+  /** Lowest exact version the pasted range allows, when it can be read. */
+  floor?: string;
+}
+
+/**
+ * `no-repository`: the package names no GitHub repository.
+ * `not-needed`: it is deprecated or had a release within a year, so nobody asked GitHub.
+ */
+export type ArchiveCheck = 'archived' | 'active' | 'unchecked' | 'no-repository' | 'not-needed';
+
+/** What the public sources say about a package. `undefined` means "not known". */
+export interface Facts {
+  name: string;
+  floor?: string | undefined;
+  /** `missing`: not on the public registry. `failed`: the lookup did not work. */
+  record: 'found' | 'missing' | 'no-history' | 'failed';
+  latest?: string | undefined;
+  firstRelease?: string | undefined;
+  lastRelease?: string | undefined;
+  deprecated: boolean;
+  deprecationReason?: string | undefined;
+  weeklyDownloads?: number | undefined;
+  /** Advisory ids. `undefined` means the check did not run. */
+  latestAdvisories?: string[] | undefined;
+  floorAdvisories?: string[] | undefined;
+  /** `owner/name` on GitHub. */
+  repo?: string | undefined;
+  archive: ArchiveCheck;
+}
+
+export type Cause = 'deprecated' | 'retired' | 'archived' | 'vulnerable' | 'quiet';
+
+export interface Verdict {
+  status: Status;
+  /** Why, most important first. Empty for alive and unmarked. */
+  causes: Cause[];
+}
+
+export interface Source {
+  text: string;
+  url: string;
+}
+
+/** One entry of the hand-written list. */
+export interface PackageRecord {
+  /** What to use instead: npm packages by name, or platform features with a docs link. */
+  use?: (string | Source)[];
+  /** The maintainers said the package is finished. Counts as dead. */
+  retired?: Source;
+  /** Something worth knowing that does not change the status. */
+  note?: Source;
+}
