@@ -6,7 +6,8 @@ set -euo pipefail
 result=$1
 report=$2
 title='The replacement list needs attention'
-number=$(gh issue list --state open --limit 200 --json number,title \
+# Only issues of this job count. Anyone can open one with the same title.
+number=$(gh issue list --app github-actions --state open --limit 200 --json number,title \
   --jq "map(select(.title == \"$title\"))[0].number // empty")
 
 if [ "$result" = success ]; then
