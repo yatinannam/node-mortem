@@ -1,48 +1,62 @@
 # Node Mortem
 
-Paste a `package.json` and see which npm dependencies are dead, dying or just
-quiet, why, and what to use instead.
+**Every `package.json` is a small graveyard. Node Mortem reads you the headstones.**
 
-**Live site: https://yatinannam.github.io/node-mortem/**
+Paste yours and find out which npm dependencies are dead, dying or just very quiet,
+what killed them, and who should take over.
 
-![Share image with four headstones: request and react-scripts are dead, faker is dying, once is a zombie](public/preview.png)
+### [Visit the graveyard](https://yatinannam.github.io/node-mortem/)
 
-Free, no login, any public npm package. Every package shows as a small stone on a
-plan of the yard. Those with something to say get a full headstone. Filter by status,
-make an image to share, or copy the result as a to-do list for an issue.
+[![Share image titled "Here lie my dependencies". Four headstones: request and react-scripts are dead, faker is dying, once is a zombie](public/preview.png)](https://yatinannam.github.io/node-mortem/)
 
-## What the stones mean
+Free. No login. No séance required.
 
-| Status | Meaning |
-| --- | --- |
-| Dead | Reported as malware, taken down by npm, deprecated, retired by its maintainers, or archived on GitHub with no release for a year |
-| Dying | No release for two years, and the latest version has known vulnerabilities |
-| Zombie | No release for two years, no known vulnerabilities. Often simply finished |
-| Alive | Everything else |
-| Unmarked | Not on the public npm registry, or the lookup failed |
+## Who is buried here
 
-When a check could not run, the stone says so instead of guessing.
+| | Status | Epitaph |
+| :-: | --- | --- |
+| <img src="docs/stones/dead.svg" width="136" alt="Round headstone with a winged skull"> | **Dead** | Deprecated, retired by its maintainers, archived with no release for a year, taken down by npm, or reported as malware. Send flowers, then send a pull request. |
+| <img src="docs/stones/dying.svg" width="136" alt="Cracked, leaning headstone with an hourglass"> | **Dying** | No release for two years, and the latest version has known vulnerabilities. So far, nobody has come to fix them. |
+| <img src="docs/stones/zombie.svg" width="136" alt="Headstone with a burnt-out candle"> | **Zombie** | No release for two years, no known vulnerabilities. It still walks. It may simply be finished, so look before you reach for the shovel. |
+| <img src="docs/stones/alive.svg" width="136" alt="Low stone with a green branch"> | **Alive** | Everything else. Go hug a maintainer. |
+| <img src="docs/stones/unmarked.svg" width="136" alt="Dashed outline of a mound"> | **Unmarked** | Not on the public npm registry, or the lookup failed. We do not dig where we cannot see. |
 
-## Privacy
+The dead do not always lie still. In December 2026, `request` was still downloaded
+12.4 million times a week, almost seven years after its last release. And `once`,
+untouched for ten years, had 241.5 million weekly downloads and no known vulnerabilities.
+That is why a zombie is not a corpse.
 
-The pasted file stays in the browser. Package names, versions and the names of
-their GitHub repositories are sent to [deps.dev](https://deps.dev), npm,
-[OSV](https://osv.dev) and GitHub. The built page carries a security policy that
-blocks requests to any other host. Archive answers are cached in the browser's
-local storage. There is no tracking.
+## What you get
 
-A private package name in the file is still sent to deps.dev and the npm registry
-to see if it exists, so remove such names first if they are secret.
+- **A plan of the yard.** One small stone per package, the whole file at a glance. The stones
+  rise when the last check is in. Pick one to walk to its grave.
+- **A cause of death,** with sources, the last release and weekly downloads.
+- **A successor,** chosen by hand for 90 well-known packages.
+- **A to-do list** in Markdown, ready to paste into an issue.
+- **A share image,** for when the team needs to see it to believe it.
 
-## Limits
+When a check could not run, the stone says so. The coroner does not guess.
+
+## Your secrets stay above ground
+
+The pasted file never leaves your browser. Only package names, versions and the names
+of their GitHub repositories are sent, to [deps.dev](https://deps.dev), npm,
+[OSV](https://osv.dev) and GitHub. The page carries a security policy that blocks
+requests to any other host. Archive answers are cached in your browser. There is no
+tracking.
+
+One warning: a private package name in the file is still sent to deps.dev and the npm
+registry to see if it exists. If the name itself is a secret, remove it first.
+
+## Where the lantern does not reach
 
 - Only packages named in the file are checked, not their own dependencies.
-- GitHub allows 60 lookups an hour per visitor.
+- GitHub allows 60 lookups an hour per visitor. Large files can run out.
 - A `package.json` holds version ranges, so the page cannot know what is installed.
 
-## Development
+## For gravediggers
 
-Needs Node 22.18 or newer.
+You need Node 22.18 or newer.
 
 ```bash
 npm install
@@ -55,23 +69,22 @@ npm run check:records  # checks the hand-written list against live data
 
 Pushing to `main` tests, builds and deploys the site.
 
-## Adding a replacement
+**Know a good successor?** Add it to `src/records.ts` and run `npm run check:records`.
+It fails when a suggestion is missing, deprecated or without a release in two years,
+because replacing one corpse with another helps nobody. Marking a package as retired
+needs a link to a statement by its maintainers.
 
-Edit `src/records.ts`, then run `npm run check:records`. It fails when a suggested
-package is missing, deprecated or without a release in two years. Marking a package
-as retired needs a link to a statement by its maintainers.
-
-## Documentation
+## The parish records
 
 - [Design](docs/design.md): goals, status rules, data flow
 - [Research](docs/research.md): what was measured, rivals
 - [Decisions](docs/decisions.md): what was decided and why
 - [Plan](docs/plan.md): modules and tasks
-- [Changelog](CHANGELOG.md)
+- [Changelog](CHANGELOG.md): what rose, and when
 
-## Licence
+## Last will
 
-The code is under the [MIT License](LICENSE).
+The code is under the [MIT License](LICENSE). Take it, change it, haunt people with it.
 
 The fonts, IM Fell English and Alegreya Sans, are under the SIL Open Font License.
 Their licences are in `public/licenses`.
