@@ -98,8 +98,9 @@ Newest last. Each entry says what was decided and why.
     repositories are not public. Guessing them would put false dates on real packages. The
     year of the last release is a fact, it is already on the stone, and the page says how it
     counts.
-42. **Good news needs all checks.** Flowers appear only when every lookup worked. "No burials
-    today" next to a package nobody could look up would be a guess.
+42. **Good news needs all checks.** Flowers appear only when every lookup, vulnerability check
+    and archive check has run. "No burials today" next to a package that was not checked would
+    be a guess. So a visitor who has used up GitHub's hourly limit sees no flowers.
 43. **The share image without burials shows the living,** the best known first. Four zombies
     under that title looked like a joke at the wrong place.
 44. **No image for unmarked stones.** The image with four stones already leaves those names

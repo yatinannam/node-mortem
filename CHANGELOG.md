@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.1 (2026-12-26)
+
+Fixed
+
+- Flowers and "No burials today" appeared even when the archive or vulnerability checks had
+  not run, for example after GitHub's hourly limit. An unchecked package may be dead, so such
+  a yard now stays plain.
+
 ## 1.4.0 (2026-12-26)
 
 Added

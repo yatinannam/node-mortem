@@ -107,6 +107,14 @@ describe('a yard without burials', () => {
     expect(isPeaceful([grave('alive', { floor: '1.0.0', floorAdvisories: ['MAL-1'] })])).toBe(false);
   });
 
+  it('is not claimed when a check did not run, because the package may be dead', () => {
+    expect(isPeaceful([grave('alive'), grave('zombie', { archive: 'unchecked' })])).toBe(false);
+    expect(isPeaceful([grave('alive', { latestAdvisories: undefined })])).toBe(false);
+    expect(isPeaceful([grave('alive', { floor: '1.0.0', floorAdvisories: undefined })])).toBe(false);
+    // Nobody can check a package that is not on npm. Its stone says so, and the others stay in peace.
+    expect(isPeaceful([grave('alive'), grave('unmarked', { latestAdvisories: undefined })])).toBe(true);
+  });
+
   it('shows the best known of the living on its share image', () => {
     const graves = [
       grave('zombie', { name: 'z', weeklyDownloads: 1e9 }),

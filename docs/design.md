@@ -91,8 +91,9 @@ The headstone, the to-do list and the share images always speak of today.
 
 ## A yard without burials
 
-At least one package is alive and none is dead or dying. A failed lookup, or malware in the
-range, spoils it, because then the page cannot promise anything. Such a yard gets flowers
+At least one package is alive and none is dead or dying. A failed lookup, a vulnerability or
+archive check that did not run, or malware in the range spoils it, because then the page
+cannot promise anything. Such a yard gets flowers
 beside the living, a bird here and there, and an image that says "No burials today".
 
 ## Replacement advice

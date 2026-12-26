@@ -1,4 +1,4 @@
-import { allowsMalware, classify, recordOf, type Records } from './classify.ts';
+import { allowsMalware, classify, lacksAdvisories, recordOf, type Records } from './classify.ts';
 import { epitaph, type Epitaph } from './epitaph.ts';
 import type { Advice, Facts, Status, Verdict } from './types.ts';
 
@@ -54,11 +54,15 @@ export const today: StatusOf = ({ verdict }) => verdict.status;
 export const countOf = (graves: Grave[], status: Status, statusOf = today): number =>
   graves.filter((grave) => statusOf(grave) === status).length;
 
-/** Something lives and nobody is dead or dying. A failed lookup or malware in reach spoils it. */
+/** A check that did not run may hide a death. Packages that are not on npm have nothing to check. */
+const isInDoubt = ({ facts }: Grave): boolean =>
+  facts.record === 'failed' || facts.archive === 'unchecked' || (facts.record === 'found' && lacksAdvisories(facts));
+
+/** Something lives and nobody is dead or dying, as far as every check can tell. Malware in reach spoils it. */
 export const isPeaceful = (graves: Grave[], statusOf = today): boolean =>
   countOf(graves, 'alive', statusOf) > 0 &&
   countOf(graves, 'dead', statusOf) + countOf(graves, 'dying', statusOf) === 0 &&
-  !graves.some(({ facts }) => facts.record === 'failed' || allowsMalware(facts));
+  !graves.some((grave) => isInDoubt(grave) || allowsMalware(grave.facts));
 
 /** Malware before all, then the worst status first. Then stones with something to act on, then the best known. */
 export function sortGraves(graves: Grave[]): Grave[] {

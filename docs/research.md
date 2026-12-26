@@ -144,11 +144,13 @@ Checked on 2026-12-26 in Chromium, with real data and with replaced services.
 - **Found and fixed before release:** a line of the obituary was cut in the middle, because a
   space at its end counted as text. The labels of the three small stones faded in the fog. The
   crow lost its head on phones. Flowers covered the writing on the share image.
+- **Found on the live site, fixed in 1.4.1:** after GitHub's hourly limit the archive checks do
+  not run, and `expressjs/express` still got flowers.
 - **A false alarm.** In high contrast mode axe-core reports the button "Share image" as
   unreadable. It did so in 1.3 as well. The painted button is black on white.
 - **Sound.** The caw was measured, not heard: it does not clip and is about as loud as the owl.
 
-**Tests.** 306 tests. 37 deliberate mistakes were tried on the new code. The tests missed eight of
+**Tests.** 307 tests. 37 deliberate mistakes were tried on the new code. The tests missed eight of
 them at first and now notice all. The first run gave wrong answers, because the computer was
 too busy and tests failed for that reason alone. Since then a run only counts when the
 unchanged code passes in it.
