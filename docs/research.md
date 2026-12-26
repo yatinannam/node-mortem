@@ -32,6 +32,12 @@ calls a minute and our second probe was refused, so it is not used either.
 | Zombie | 23 | `ms`, `once`, `enzyme`, `recompose` |
 | Alive | 37 | `react`, `express`, `create-react-app` |
 
+The live site gives 14 dead, 1 dying, 20 zombies and 37 alive for the same 72.
+`recompose` is archived, `create-react-app` and `react-scripts` are recorded as
+retired, and `ms` counts as alive. This first run used the date of the latest
+version, while the site counts every published version, and `ms` had nightly
+builds in August 2025.
+
 What this changed:
 
 - Zombie mixes finished packages (`ms`, `once`) with abandoned ones (`enzyme`,

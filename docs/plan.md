@@ -36,7 +36,7 @@ modules fetch. `inquest.ts` runs them in order. The page renders the result.
       itself published, not deprecated and released recently
 - [x] 6. Page, stones, filter, share image
 - [x] 7. Browser check on desktop and phone sizes with real data
-- [ ] 8. Deploy with GitHub Actions, check the live site
+- [x] 8. Deploy with GitHub Actions, check the live site
 
 ## Inputs most likely to bite
 

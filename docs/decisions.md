@@ -26,3 +26,5 @@ Newest last. Each entry says what was decided and why.
 12. **"Released within the last two years", not "still releasing".** The first is
     what the data shows.
 13. **Commits use a GitHub noreply address,** because the repository is public.
+14. **Prereleases count as releases.** They show that someone is still working on
+    the package, as with the nightly builds of `ms`.
