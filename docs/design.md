@@ -65,7 +65,8 @@ page never claims to know what is installed.
    are not sent to any other service.
 4. In parallel for known names: npm downloads, OSV vulnerabilities, and (for
    packages with no release in a year) the repository link from deps.dev.
-5. GitHub: archived status for those repositories, oldest release first. Answers
+5. GitHub: archived status for those repositories, oldest release first. Deprecated
+   packages are skipped, because their status is already settled. Answers
    are cached in the browser. When the hourly limit runs out, the remaining
    stones say "archive status not checked".
 

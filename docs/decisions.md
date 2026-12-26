@@ -18,3 +18,11 @@ Newest last. Each entry says what was decided and why.
 8. **Fonts are self-hosted.** A font service would see every visitor.
 9. **Third-party text is only ever inserted as text.** Deprecation messages are
    written by strangers.
+10. **A repository GitHub cannot find is mentioned, but changes nothing.** It may be
+    deleted, renamed without a redirect, or private. `faker` is an example.
+11. **The share image shows one of each troubled status first.** Four dead stones
+    in a row say less than a mix. Unmarked names never appear, because they may
+    be private.
+12. **"Released within the last two years", not "still releasing".** The first is
+    what the data shows.
+13. **Commits use a GitHub noreply address,** because the repository is public.
