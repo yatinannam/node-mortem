@@ -33,14 +33,18 @@ describe('classify', () => {
     expect(classify(facts({ latest }), now, {})).toEqual({ status: 'dead', causes: ['removed'] });
   });
 
-  it('does not call the harmless placeholder malware when a report covers every version', () => {
+  it('keeps a malware report next to a version that looks like a placeholder', () => {
     const fs = facts({ latest: '0.0.1-security', latestAdvisories: ['MAL-2025-21003'] });
-    expect(classify(fs, now, {})).toEqual({ status: 'dead', causes: ['removed'] });
+    expect(classify(fs, now, {})).toEqual({ status: 'dead', causes: ['removed', 'malware'] });
   });
 
-  it('does not mistake other versions for a placeholder', () => {
-    expect(status({ latest: '1.0.0-security-fix' })).toBe('alive');
-  });
+  it.each(['1.0.0-security-fix', '1.0.0-security', '10.0.1-security', '0.1.0-security'])(
+    'does not mistake %s for a placeholder',
+    (latest) => {
+      expect(status({ latest })).toBe('alive');
+      expect(classify(facts({ latest, latestAdvisories: ['MAL-1'] }), now, {}).causes).toEqual(['malware']);
+    },
+  );
 
   it('lists every cause, most important first', () => {
     const all = facts({

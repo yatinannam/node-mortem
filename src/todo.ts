@@ -1,4 +1,4 @@
-import { lacksAdvisories } from './classify.ts';
+import { allowsMalware, lacksAdvisories } from './classify.ts';
 import { sortGraves, type Grave } from './summary.ts';
 import type { Option } from './types.ts';
 
@@ -12,7 +12,7 @@ function listed(options: Option[]): string {
 
 const reasons: Partial<Record<Grave['verdict']['causes'][number], string>> = {
   malware: 'its latest version is reported as malware',
-  removed: 'npm removed the original package',
+  removed: 'its latest version looks like the placeholder npm leaves when it removes a package',
   deprecated: 'deprecated by its maintainers',
   retired: 'retired by its maintainers',
   archived: 'its GitHub repository is archived',
@@ -22,15 +22,20 @@ function task({ facts, verdict, epitaph, use }: Grave): string | undefined {
   const name = code(facts.name);
   const alternatives = use.length ? ` Use ${listed(use)}.` : '';
   const cause = verdict.causes[0];
-  if (verdict.status === 'dead') return `Replace ${name}: ${(cause && reasons[cause]) ?? 'dead'}.${alternatives}`;
+  if (verdict.status === 'dead') {
+    const report = cause === 'removed' && verdict.causes.includes('malware') ? ' There is a malware report under this name.' : '';
+    const range = allowsMalware(facts) ? ` Your range allows ${facts.floor}, which is reported as malware.` : '';
+    return `Replace ${name}: ${(cause && reasons[cause]) ?? 'dead'}.${report}${range}${alternatives}`;
+  }
   if (verdict.status === 'dying') return `Replace ${name}. ${epitaph.cause}${alternatives}`;
   const maybe = use.length ? ` Possible replacement: ${listed(use)}.` : '';
   const known = facts.latestAdvisories?.length ?? 0;
   if (epitaph.raise) {
     const { to, major, isLower, reason } = epitaph.raise;
-    return `${isLower ? 'Change' : 'Raise'} ${name} to ${to}${major ? ' (new major version)' : ''}. ${reason}${maybe}`;
+    const check = allowsMalware(facts) ? ' Check any machine that installed it.' : '';
+    return `${isLower ? 'Change' : 'Raise'} ${name} to ${to}${major ? ' (new major version)' : ''}. ${reason}${check}${maybe}`;
   }
-  if (verdict.status === 'zombie') return `Look at ${name}. ${epitaph.cause}${maybe}`;
+  if (verdict.status === 'zombie' || allowsMalware(facts)) return `Look at ${name}. ${epitaph.cause}${maybe}`;
   if (known) {
     return `Look at ${name}. Its latest version has ${known} known ${known === 1 ? 'vulnerability' : 'vulnerabilities'}.${maybe}`;
   }

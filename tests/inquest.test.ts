@@ -217,6 +217,31 @@ describe('holdInquest', () => {
     expect(await inquire('ms')).toMatchObject([{ latestAdvisories: undefined, floorAdvisories: [] }]);
   });
 
+  it('asks OSV for the rest of a long answer', async () => {
+    on('/packages/ms', () => versions('2026-10-01T00:00:00Z'));
+    on('api.osv.dev', (_url, init) => {
+      const { queries } = JSON.parse(String(init?.body)) as { queries: { version: string; page_token?: string }[] };
+      return {
+        results: queries.map(({ version, page_token }) => {
+          if (page_token) return { vulns: [{ id: `B${version}${page_token}` }] };
+          return version === '2.0.0' ? { vulns: [{ id: 'A' }], next_page_token: 'more' } : { vulns: [{ id: 'C' }] };
+        }),
+      };
+    });
+    expect(await inquire('ms')).toMatchObject([{ latestAdvisories: ['A', 'B2.0.0more'], floorAdvisories: ['C'] }]);
+    expect(callsTo('api.osv.dev')).toHaveLength(2);
+  });
+
+  it('keeps a malware report from an answer that was cut off', async () => {
+    on('/packages/ms', () => versions('2026-10-01T00:00:00Z'));
+    on('api.osv.dev', (_url, init) =>
+      String(init?.body).includes('page_token')
+        ? respond(400)
+        : { results: [{ vulns: [{ id: 'A' }, { id: 'MAL-1' }], next_page_token: 'x' }, { vulns: [{ id: 'A' }], next_page_token: 'y' }] },
+    );
+    expect(await inquire('ms')).toMatchObject([{ latestAdvisories: ['MAL-1'], floorAdvisories: undefined }]);
+  });
+
   it('asks OSV in batches it accepts', async () => {
     const sizes: number[] = [];
     on('/packages/', () => versions('2026-10-01T00:00:00Z'));

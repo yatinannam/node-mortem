@@ -49,3 +49,8 @@ Newest last. Each entry says what was decided and why.
     tilt, a health score. Each adds noise or makes a claim the data does not support.
 23. **Tests run in a job that cannot publish.** Only the deploy job holds the rights
     for GitHub Pages.
+24. **A malware report is never dropped.** It counts even when the rest of the answer is
+    missing, and it is stated next to anything that looks like an npm placeholder. npm
+    staff publish placeholders from their own accounts, so the publisher proves nothing.
+25. **Nobody is sent to an unchecked version.** "Raise to" needs a full answer from OSV
+    about the latest version.

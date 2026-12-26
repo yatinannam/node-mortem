@@ -52,8 +52,12 @@ If the vulnerability check failed, the stone says so and makes no claim.
 Replacements read "Use instead" on dead and dying stones, and "Consider" on others.
 
 Malware is recognised by advisories whose id starts with `MAL-`, placeholders by
-versions such as `0.0.1-security`. Both come before every other stone. A placeholder
-is harmless itself, so it is never called malware, even when a report covers it.
+versions such as `0.0.1-security`. Both come before every other stone. Anyone could
+publish such a version, so the stone says "looks like the placeholder" and still
+states a malware report when there is one.
+
+If only the lowest version the range allows is reported as malware, the status stays
+that of the latest version, but the stone comes first and says so before anything else.
 
 ## Vulnerabilities
 

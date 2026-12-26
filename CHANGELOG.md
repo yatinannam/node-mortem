@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.1 (2026-12-26)
+
+- A pasted version that is reported as malware is always named, first on the page and
+  first on its stone. Before, the report was lost when OSV did not answer in full for
+  the latest version.
+- A version that only looks like an npm placeholder no longer hides a malware report.
+- Long OSV answers are read to the end.
+
 ## 1.1.0 (2026-12-26)
 
 Added

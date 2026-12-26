@@ -46,6 +46,20 @@ it('says when there is nothing to do, and what was not checked', () => {
   expect(half).toContain('Not fully checked: `private`, `floor`.');
 });
 
+it('never leaves out malware', () => {
+  const pasted = { floor: '1.0.0', floorAdvisories: ['MAL-1'] };
+  const text = list([
+    { name: 'known', ...pasted },
+    { name: 'partly', ...pasted, latestAdvisories: undefined },
+    { name: 'dead', ...pasted, deprecated: true },
+    { name: 'held', latest: '0.0.1-security', latestAdvisories: ['MAL-1'] },
+  ]);
+  expect(text).toContain('- [ ] Raise `known` to 3.0.0 (new major version). 1.0.0 is reported as malware. Check any machine that installed it.');
+  expect(text).toContain('- [ ] Look at `partly`. Your range allows 1.0.0, which is reported as malware. Check any machine that installed it.');
+  expect(text).toContain('- [ ] Replace `dead`: deprecated by its maintainers. Your range allows 1.0.0, which is reported as malware.');
+  expect(text).toMatch(/Replace `held`: .* There is a malware report under this name\./);
+});
+
 it('leaves out nothing that a stone asks for', () => {
   const records = { bull: { use: ['bullmq'] } };
   const text = list(

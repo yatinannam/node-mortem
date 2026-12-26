@@ -51,6 +51,15 @@ describe('order', () => {
     expect(names(sorted)).toEqual(['malware', 'removed', 'famous']);
   });
 
+  it('puts a living package first when the pasted version is malware', () => {
+    const sorted = sortGraves([
+      grave('dead', { name: 'dead', weeklyDownloads: 1e6 }),
+      grave('alive', { name: 'hijacked', floor: '1.0.0', floorAdvisories: ['MAL-1'], latestAdvisories: undefined }),
+    ]);
+    expect(names(sorted)).toEqual(['hijacked', 'dead']);
+    expect(sorted.some(isHealthy)).toBe(false);
+  });
+
   it('puts living packages that need something before healthy ones', () => {
     const risky = grave('alive', { name: 'risky', weeklyDownloads: 1, floor: '1.0.0', floorAdvisories: ['A'] });
     const healthy = grave('alive', { name: 'healthy', weeklyDownloads: 1e6 });

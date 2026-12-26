@@ -97,8 +97,51 @@ describe('epitaph', () => {
 
   it('explains a security placeholder without guessing why', () => {
     expect(write({ latest: '0.0.2-security', lastRelease: old }).cause).toBe(
-      'npm removed the original package and holds its name with a placeholder.',
+      'Its latest version looks like the placeholder npm leaves when it removes a package.',
     );
+    const reported = write({ latest: '0.0.2-security', latestAdvisories: ['MAL-1'] });
+    expect(reported.cause).toContain('there is a malware report under this name');
+    expect(reported.notes[0]?.links?.[0]?.text).toBe('MAL-1');
+  });
+
+  describe('when the pasted range allows malware', () => {
+    const hijacked = { floor: '1.0.0', floorAdvisories: ['MAL-1'] };
+    const warning = 'Your range allows 1.0.0, which is reported as malware. Check any machine that installed it.';
+    const report = { text: 'Report:', links: [{ text: 'MAL-1', url: 'https://osv.dev/vulnerability/MAL-1' }] };
+
+    it('says so first, and points to the checked latest version', () => {
+      const { cause, raise, notes } = write(hijacked);
+      expect(cause).toBe(warning);
+      expect(raise).toMatchObject({ to: '3.0.0', reason: '1.0.0 is reported as malware.' });
+      expect(notes).toEqual([report]);
+    });
+
+    it('still says so when the latest version could not be checked, but recommends nothing', () => {
+      const { cause, raise, notes } = write({ ...hijacked, latestAdvisories: undefined });
+      expect(cause).toBe(warning);
+      expect(raise).toBeUndefined();
+      expect(notes[0]).toEqual(report);
+      expect(notes[1]?.text).toContain('Known vulnerabilities not checked');
+    });
+
+    it('says so when that is the latest version and only one of the two answers arrived', () => {
+      const same = { latest: '0.0.1-security', floor: '0.0.1-security', floorAdvisories: ['MAL-1'] };
+      const texts = (changes: Partial<Facts>) => write({ ...same, ...changes }).notes.map((note) => note.text);
+      expect(texts({ latestAdvisories: undefined })[1]).toContain('which is reported as malware');
+      expect(texts({ latestAdvisories: ['MAL-1'] })).toEqual(['Report:']);
+    });
+
+    it('says so on a dead stone too', () => {
+      for (const latestAdvisories of [[], undefined, ['MAL-1']]) {
+        const { notes } = write({ ...hijacked, deprecated: true, latestAdvisories });
+        expect(notes.map((note) => note.text)).toContain(warning);
+      }
+    });
+  });
+
+  it('does not compare vulnerabilities with a malicious latest version', () => {
+    const { notes } = write({ floor: '1.0.0', floorAdvisories: ['A', 'B'], latestAdvisories: ['MAL-1'] });
+    expect(notes).toEqual([{ text: 'Report:', links: [{ text: 'MAL-1', url: 'https://osv.dev/vulnerability/MAL-1' }] }]);
   });
 
   it('mentions a repository GitHub cannot find, and notes from the hand-written list', () => {

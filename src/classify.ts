@@ -24,8 +24,17 @@ export const isMalware = (advisory: string): boolean => advisory.startsWith('MAL
 export const lacksAdvisories = ({ latestAdvisories, floor, floorAdvisories }: Facts): boolean =>
   !latestAdvisories || (floor !== undefined && !floorAdvisories);
 
-/** npm replaces packages it takes down with versions such as 0.0.1-security. */
-const isPlaceholder = (version: string | undefined): boolean => /-security(\.\d+)?$/.test(version ?? '');
+/** True when the lowest version the range allows is reported as malware, unless the verdict already says so. */
+export const allowsMalware = ({ latest, floor, latestAdvisories, floorAdvisories }: Facts): boolean => {
+  const isCovered = floor === latest && latestAdvisories?.some(isMalware);
+  return !isCovered && (floorAdvisories?.some(isMalware) ?? false);
+};
+
+/**
+ * npm replaces packages it takes down with versions such as 0.0.1-security. Anyone could
+ * publish such a version, so this alone never hides a malware report.
+ */
+const isPlaceholder = (version: string | undefined): boolean => /^0\.0\.\d+-security(\.\d+)?$/.test(version ?? '');
 
 /** The rules from docs/design.md. The first matching rule wins. */
 export function classify(facts: Facts, now: Date, records: Records): Verdict {
@@ -33,9 +42,8 @@ export function classify(facts: Facts, now: Date, records: Records): Verdict {
 
   const quiet = facts.lastRelease !== undefined && isOlderThanYears(facts.lastRelease, 2, now);
   const causes: Cause[] = [];
-  // The placeholder is harmless, but reports about the original often cover it too.
   if (isPlaceholder(facts.latest)) causes.push('removed');
-  else if (facts.latestAdvisories?.some(isMalware)) causes.push('malware');
+  if (facts.latestAdvisories?.some(isMalware)) causes.push('malware');
   if (facts.deprecated) causes.push('deprecated');
   if (recordOf(records, facts.name)?.retired) causes.push('retired');
   if (facts.archive === 'archived') causes.push('archived');

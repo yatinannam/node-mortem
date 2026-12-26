@@ -1,4 +1,4 @@
-import { fullYears, isMalware, lacksAdvisories, recordOf, type Records } from './classify.ts';
+import { allowsMalware, fullYears, isMalware, lacksAdvisories, recordOf, type Records } from './classify.ts';
 import type { Facts, Source, Verdict } from './types.ts';
 import { compareVersions } from './version.ts';
 
@@ -52,6 +52,9 @@ function quote(message: string | undefined): string {
   return `Deprecated by its maintainers: \u201c${short}\u201d`;
 }
 
+const malwareInRange = ({ floor }: Facts): string =>
+  `Your range allows ${floor}, which is reported as malware. Check any machine that installed it.`;
+
 function causeOf(facts: Facts, verdict: Verdict, now: Date, records: Records): string {
   if (facts.record === 'missing') {
     return 'Not on the public npm registry. It may be private, renamed or misspelled.';
@@ -61,11 +64,14 @@ function causeOf(facts: Facts, verdict: Verdict, now: Date, records: Records): s
 
   // Without a date no rule about time can apply, so the wording below is not used either.
   const quietFor = `No release for ${plural(facts.lastRelease ? fullYears(facts.lastRelease, now) : 0, 'year')}`;
+  if (allowsMalware(facts) && verdict.status !== 'dead') return malwareInRange(facts);
   switch (verdict.causes[0]) {
     case 'malware':
       return 'The latest version is reported as malware. Remove it, and check any machine that installed it.';
     case 'removed':
-      return 'npm removed the original package and holds its name with a placeholder.';
+      return verdict.causes.includes('malware')
+        ? 'Its latest version looks like the placeholder npm leaves when it removes a package, and there is a malware report under this name. Remove it, and check any machine that installed it.'
+        : 'Its latest version looks like the placeholder npm leaves when it removes a package.';
     case 'deprecated':
       return quote(facts.deprecationReason);
     case 'retired':
@@ -84,16 +90,18 @@ function causeOf(facts: Facts, verdict: Verdict, now: Date, records: Records): s
 }
 
 /** Problems of the lowest allowed version that the latest version does not have. */
-function floorTrouble({ latest, floor, latestAdvisories, floorAdvisories }: Facts): string | undefined {
-  if (!latest || !floor || !latestAdvisories || !floorAdvisories) return undefined;
+function floorTrouble(facts: Facts): string | undefined {
+  const { latest, floor, latestAdvisories, floorAdvisories } = facts;
+  if (allowsMalware(facts)) return 'is reported as malware.';
+  if (!latest || !floor || !latestAdvisories || !floorAdvisories || latestAdvisories.some(isMalware)) return undefined;
   const fixed = floorAdvisories.filter((id) => !latestAdvisories.includes(id));
-  if (fixed.some(isMalware)) return 'is reported as malware.';
   return fixed.length ? `has ${vulnerabilities(fixed.length)} that ${latest} does not.` : undefined;
 }
 
 function raiseOf(facts: Facts, verdict: Verdict): Raise | undefined {
   const trouble = floorTrouble(facts);
-  if (!trouble || !facts.floor || !facts.latest || verdict.status === 'dead') return undefined;
+  // Nobody is sent to a version that was not checked itself.
+  if (!trouble || !facts.floor || !facts.latest || !facts.latestAdvisories || verdict.status === 'dead') return undefined;
   const isLower = compareVersions(facts.latest, facts.floor) < 0;
   const major = !isLower && facts.floor.split('.')[0] !== facts.latest.split('.')[0];
   return { to: facts.latest, major, isLower, reason: `${facts.floor} ${trouble}` };
@@ -103,7 +111,8 @@ function notesOf(facts: Facts, verdict: Verdict, records: Records): Note[] {
   if (facts.record !== 'found') return [];
   const notes: Note[] = [];
   const record = recordOf(records, facts.name);
-  const malware = facts.latestAdvisories?.filter(isMalware) ?? [];
+  const reports = [...(facts.latestAdvisories ?? []), ...(facts.floorAdvisories ?? [])].filter(isMalware);
+  const malware = [...new Set(reports)];
   const vulnerable = facts.latestAdvisories?.filter((id) => !isMalware(id)) ?? [];
   const trouble = floorTrouble(facts);
 
@@ -121,7 +130,8 @@ function notesOf(facts: Facts, verdict: Verdict, records: Records): Note[] {
         : `The latest version has ${vulnerabilities(vulnerable.length)}:`;
     notes.push({ text, links: advisoryLinks(vulnerable) });
   }
-  if (trouble && verdict.status === 'dead') notes.push({ text: `Your range allows ${facts.floor}, which ${trouble}` });
+  if (verdict.status === 'dead' && allowsMalware(facts)) notes.push({ text: malwareInRange(facts) });
+  else if (trouble && verdict.status === 'dead') notes.push({ text: `Your range allows ${facts.floor}, which ${trouble}` });
   if (!facts.latestAdvisories) notes.push({ text: 'Known vulnerabilities not checked. OSV gave no full answer.' });
   else if (lacksAdvisories(facts)) {
     notes.push({ text: `Known vulnerabilities of ${facts.floor} not checked. OSV gave no full answer.` });

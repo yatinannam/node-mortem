@@ -1,4 +1,4 @@
-import { classify, recordOf, type Records } from './classify.ts';
+import { allowsMalware, classify, recordOf, type Records } from './classify.ts';
 import { epitaph, type Epitaph } from './epitaph.ts';
 import type { Facts, Option, Status, Verdict } from './types.ts';
 
@@ -36,19 +36,19 @@ export function bury(facts: Facts, now: Date, records: Records): Grave {
 export const isHealthy = ({ verdict, epitaph: { raise, notes }, use }: Grave): boolean =>
   verdict.status === 'alive' && !raise && notes.length === 0 && use.length === 0;
 
-/** Malware needs action today, and a package npm took down soon after. */
-const urgency = ({ verdict: { causes } }: Grave): number =>
-  causes[0] === 'malware' ? 2 : causes[0] === 'removed' ? 1 : 0;
+/** Malware needs action today, also in the pasted range only. A package npm took down comes next. */
+const urgency = ({ facts, verdict: { causes } }: Grave): number =>
+  causes.includes('malware') || allowsMalware(facts) ? 2 : causes[0] === 'removed' ? 1 : 0;
 
 export const countOf = (graves: Grave[], status: Status): number =>
   graves.filter((grave) => grave.verdict.status === status).length;
 
-/** Worst status first, malware before all. Then stones with something to act on, then the best known. */
+/** Malware before all, then the worst status first. Then stones with something to act on, then the best known. */
 export function sortGraves(graves: Grave[]): Grave[] {
   return [...graves].sort(
     (a, b) =>
-      statuses.indexOf(a.verdict.status) - statuses.indexOf(b.verdict.status) ||
       urgency(b) - urgency(a) ||
+      statuses.indexOf(a.verdict.status) - statuses.indexOf(b.verdict.status) ||
       Number(isHealthy(a)) - Number(isHealthy(b)) ||
       (b.facts.weeklyDownloads ?? 0) - (a.facts.weeklyDownloads ?? 0) ||
       (a.facts.name < b.facts.name ? -1 : 1),
