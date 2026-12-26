@@ -1,4 +1,5 @@
 import { allowsMalware, lacksAdvisories } from './classify.ts';
+import { query } from './source.ts';
 import { sortGraves, type Grave } from './summary.ts';
 import type { Option } from './types.ts';
 
@@ -46,8 +47,9 @@ function task({ facts, verdict, epitaph, use }: Grave): string | undefined {
 /**
  * The verdicts as a Markdown list for an issue. Names are written as code so that scopes do
  * not notify anyone, and deprecation messages are left out because strangers wrote them.
+ * `link` is the short link of the repository, if there is one.
  */
-export function toMarkdown(graves: Grave[], now: Date): string {
+export function toMarkdown(graves: Grave[], now: Date, link?: string): string {
   const sorted = sortGraves(graves);
   const tasks = sorted.flatMap((grave) => task(grave) ?? []).map((text) => `- [ ] ${text}`);
   const unchecked = sorted.filter(
@@ -55,12 +57,12 @@ export function toMarkdown(graves: Grave[], now: Date): string {
   );
   const date = now.toISOString().slice(0, 10);
   return [
-    `## Dependency check, ${date}`,
+    link ? `## Dependency check of ${link}, ${date}` : `## Dependency check, ${date}`,
     '',
     ...(tasks.length ? tasks : ['Nothing to do.']),
     ...(unchecked.length ? ['', `Not fully checked: ${unchecked.map(({ facts }) => code(facts.name)).join(', ')}.`] : []),
     '',
-    'Made with https://yatinannam.github.io/node-mortem/',
+    `Made with https://yatinannam.github.io/node-mortem/${link ? query(link) : ''}`,
     '',
   ].join('\n');
 }

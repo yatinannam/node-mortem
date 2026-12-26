@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { getText } from '../src/http.ts';
 import { holdInquest } from '../src/inquest.ts';
 import { now } from './helpers.ts';
 
@@ -262,6 +263,18 @@ describe('holdInquest', () => {
     expect(await inquire('a')).toMatchObject([{ record: 'failed' }]);
     expect(calls).toEqual([]);
     spy.mockRestore();
+  });
+
+  it('stops when it is cancelled, and leaves no clock behind', async () => {
+    const stop = new AbortController();
+    on('/packages/', () => {
+      stop.abort();
+      return versions('2020-01-01T00:00:00Z');
+    });
+    const names = Array.from({ length: 40 }, (_, i) => ({ name: `p${i}` }));
+    await holdInquest(names, now, watcher, stop.signal);
+    expect(calls.length).toBeLessThanOrEqual(8);
+    expect(await getText('https://example.com/packages/x')).toContain('versions');
   });
 
   it('gives up quickly when nothing answers', async () => {

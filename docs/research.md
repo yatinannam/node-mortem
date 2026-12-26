@@ -92,3 +92,27 @@ suite. The current suite notices 28 of 28. Two more mistakes changed nothing, wh
 that the code they touched was not needed, so it was removed.
 
 **Not tested:** real screen readers, Safari, Firefox, real touch devices.
+
+## Review of version 1.2
+
+An independent review on 2026-12-26 used the page on four window sizes and tried to break
+it. It confirmed fifteen problems before release. All are fixed. Twelve have automated
+tests or a scripted browser check. The most serious ones:
+
+- A wrong file dropped on a finished result threw the result away.
+- A slow answer from GitHub could not be replaced or cancelled, and could later push aside
+  a result that was on show.
+- The mouse wheel did nothing over a stone taller than the window.
+- A quick refusal by a proxy left an empty yard that said "Examining".
+- Links to folders with a space or `%` in the name did not open again.
+
+**Page height.** The example with 12 packages went from about 8,700 to 1,000 pixels on a
+phone 390 pixels wide, and fits one desktop window of 1440 by 900. With 75 packages the
+page is about 2,300 pixels tall at 1280 pixels wide.
+
+**Weight.** GSAP and Lenis bring the script to about 52 kB compressed.
+
+**Tests.** The suite notices all of the deliberate mistakes tried on the new code.
+
+**Not tested:** real screen readers, Safari, Firefox, real touch devices, a file dragged
+from the operating system (the checks used simulated drops).

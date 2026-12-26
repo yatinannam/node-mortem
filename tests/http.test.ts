@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { getJson, mapLimit, startClock } from '../src/http.ts';
+import { getJson, getText, mapLimit, startClock } from '../src/http.ts';
 
 let answers: (() => Response)[];
 let tries: number;
@@ -73,4 +73,17 @@ it('keeps order and the limit', async () => {
   await vi.runAllTimersAsync();
   expect(await work).toEqual([6, 2, 4, 10, 8]);
   expect(most).toBe(2);
+});
+
+it('ends a pause between tries at once when nobody waits any more', async () => {
+  const stop = new AbortController();
+  vi.stubGlobal('fetch', async (_url: string, init?: RequestInit) => {
+    init?.signal?.throwIfAborted();
+    return new Response('', { status: 503 });
+  });
+  const start = Date.now();
+  const outcome = getText('https://example.com', stop.signal).catch(() => Date.now() - start);
+  setTimeout(() => stop.abort(), 100);
+  await vi.runAllTimersAsync();
+  expect(await outcome).toBe(100);
 });

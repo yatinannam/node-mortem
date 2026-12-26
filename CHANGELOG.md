@@ -1,7 +1,24 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 (2026-12-26)
 
+Added
+
+- GitHub links: paste `owner/name` or any link to a repository, folder or `package.json`.
+  Each repository gets an address to share, such as `?repo=bower/bower`.
+- Drop a file anywhere on the page, or choose one. It is examined at once.
+- Two real repositories to try with one press.
+- A weekly check of the replacement list. It opens an issue when advice has gone stale and
+  closes it when the list is right again.
+
+Changed
+
+- Two screens instead of one long page. The small stones are the list, worst first, and the
+  chosen headstone stands beside them, or in a sheet on phones.
+- Previous and Next walk through the packages. Back and Forward work.
+- The rules open in a dialog.
+- New motion with GSAP, and smoother wheel scrolling with Lenis. Both are off for visitors
+  who ask for reduced motion.
 - The code is now under the MIT License.
 
 ## 1.1.1 (2026-12-26)

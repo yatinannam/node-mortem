@@ -2,8 +2,8 @@
 
 **Every `package.json` is a small graveyard. Node Mortem reads you the headstones.**
 
-Paste yours and find out which npm dependencies are dead, dying or just very quiet,
-what killed them, and who should take over.
+Paste yours, drop the file, or give it a GitHub link. Find out which npm dependencies
+are dead, dying or just very quiet, what killed them, and who should take over.
 
 ### [Visit the graveyard](https://yatinannam.github.io/node-mortem/)
 
@@ -28,11 +28,13 @@ That is why a zombie is not a corpse.
 
 ## What you get
 
-- **A plan of the yard.** One small stone per package, the whole file at a glance. The stones
-  rise when the last check is in. Pick one to walk to its grave.
+- **The whole yard at a glance.** One small stone per package, the worst first. They rise when
+  the last check is in. Pick one to read its headstone.
 - **A cause of death,** with sources, the last release and weekly downloads.
 - **A successor,** chosen by hand for 90 well-known packages.
 - **A to-do list** in Markdown, ready to paste into an issue.
+- **A link for any public repository,** such as
+  [`?repo=bower/bower`](https://yatinannam.github.io/node-mortem/?repo=bower/bower).
 - **A share image,** for when the team needs to see it to believe it.
 
 When a check could not run, the stone says so. The coroner does not guess.
@@ -43,7 +45,7 @@ The pasted file never leaves your browser. Only package names, versions and the 
 of their GitHub repositories are sent, to [deps.dev](https://deps.dev), npm,
 [OSV](https://osv.dev) and GitHub. The page carries a security policy that blocks
 requests to any other host. Archive answers are cached in your browser. There is no
-tracking.
+tracking. Only a GitHub link shows up in the address bar, never a file.
 
 One warning: a private package name in the file is still sent to deps.dev and the npm
 registry to see if it exists. If the name itself is a secret, remove it first.
@@ -71,7 +73,8 @@ Pushing to `main` tests, builds and deploys the site.
 
 **Know a good successor?** Add it to `src/records.ts` and run `npm run check:records`.
 It fails when a suggestion is missing, deprecated or without a release in two years,
-because replacing one corpse with another helps nobody. Marking a package as retired
+because replacing one corpse with another helps nobody. The same check runs every Monday
+and opens an issue when a successor has died. Marking a package as retired
 needs a link to a statement by its maintainers.
 
 ## The parish records
@@ -86,5 +89,9 @@ needs a link to a statement by its maintainers.
 
 The code is under the [MIT License](LICENSE). Take it, change it, haunt people with it.
 
+The page also contains [GSAP](https://gsap.com), which is free to use under its own
+[standard licence](https://gsap.com/standard-license) but is not open source, and
+[Lenis](https://github.com/darkroomengineering/lenis) (MIT).
+
 The fonts, IM Fell English and Alegreya Sans, are under the SIL Open Font License.
-Their licences are in `public/licenses`.
+All of these licences are in `public/licenses`.

@@ -119,10 +119,11 @@ function drawGround(c: CanvasRenderingContext2D, width: number, height: number) 
   c.stroke();
 }
 
-const title = (graves: Grave[]): string => {
+function title(graves: Grave[], link: string | undefined): string {
   const troubled = (['dead', 'dying', 'zombie'] as Status[]).some((status) => countOf(graves, status) > 0);
-  return troubled ? 'Here lie my dependencies' : 'No burials today';
-};
+  if (!troubled) return link ? `No burials today at ${link}` : 'No burials today';
+  return link ? `Here lie the dependencies of ${link}` : 'Here lie my dependencies';
+}
 
 /** Every package as a small shape behind the four large stones. Shapes only, so no private name shows. */
 function drawRidge(c: CanvasRenderingContext2D, graves: Grave[], base: number, left: number, width: number) {
@@ -151,7 +152,12 @@ function drawRidge(c: CanvasRenderingContext2D, graves: Grave[], base: number, l
   });
 }
 
-export async function drawShareImage(canvas: HTMLCanvasElement, graves: Grave[], now: Date): Promise<void> {
+export async function drawShareImage(
+  canvas: HTMLCanvasElement,
+  graves: Grave[],
+  now: Date,
+  link?: string,
+): Promise<void> {
   const c = canvas.getContext('2d');
   if (!c) throw new Error('This browser cannot draw images.');
   await Promise.all([document.fonts.load(`40px ${serif}`), document.fonts.load(`20px ${sans}`)]);
@@ -161,7 +167,7 @@ export async function drawShareImage(canvas: HTMLCanvasElement, graves: Grave[],
   c.fillStyle = paper;
   c.fillRect(0, 0, width, height);
   c.fillStyle = ink;
-  fitText(c, title(graves), 60, 88, 1080, 70, serif);
+  fitText(c, title(graves, link), 60, 88, 1080, 70, serif);
   fitText(c, `${tally(graves)}, out of ${graves.length}`, 62, 142, 1076, 42, sans);
 
   drawRidge(c, graves, 236, 60, 1080);
@@ -185,7 +191,7 @@ export async function drawShareImage(canvas: HTMLCanvasElement, graves: Grave[],
     const { facts, verdict } = grave;
     return `${facts.name}, ${statusNames[verdict.status].toLowerCase()}, ${shortCause(grave, now).toLowerCase()}`;
   });
-  canvas.setAttribute('aria-label', `${title(graves)}. ${headline(graves)}, out of ${graves.length}. Shown: ${shown.join('; ')}.`);
+  canvas.setAttribute('aria-label', `${title(graves, link)}. ${headline(graves)}, out of ${graves.length}. Shown: ${shown.join('; ')}.`);
 }
 
 export const toPng = (canvas: HTMLCanvasElement): Promise<Blob> =>

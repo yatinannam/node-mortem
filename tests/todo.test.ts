@@ -35,6 +35,12 @@ it('lists what to do, worst first', () => {
   expect(text).not.toContain('@everyone');
 });
 
+it('links back to the examined repository', () => {
+  const text = toMarkdown([bury(facts({ name: 'react' }), now, {})], now, 'a/b/tree/main/c');
+  expect(text).toContain('## Dependency check of a/b/tree/main/c, 2026-12-26');
+  expect(text).toContain('Made with https://yatinannam.github.io/node-mortem/?repo=a/b/tree/main/c');
+});
+
 it('says when there is nothing to do, and what was not checked', () => {
   expect(list([{ name: 'react' }])).toContain('Nothing to do.');
   expect(list([{ name: 'react' }])).not.toContain('Not fully checked');

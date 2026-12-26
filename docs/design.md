@@ -1,7 +1,8 @@
 # Design
 
 Status: approved on 2026-12-26. Extended for version 1.1 the same day after three
-audits (accessibility, code, design).
+audits (accessibility, code, design). Version 1.2 split the long page into two screens
+and added GitHub links.
 
 ## Intent
 
@@ -13,12 +14,14 @@ healthy, why, and what to use instead. Free, no login, any public npm package.
 - One tombstone per package: status, cause of death, last release, weekly
   downloads, replacement.
 - Filter by status.
+- One obvious place to start: paste, drop, choose a file or give a GitHub link.
+- No long page. The result is an index with one stone on show.
 - A share image made in the browser.
 - Every claim on a stone can be traced to a public source.
 
 ## Non-goals for version 1
 
-GitHub link input, dependency map, estimated time left, maintainer changes,
+Dependency map, estimated time left, maintainer changes,
 licence changes, Python packages, transitive dependencies.
 
 ## What would make this a failure
@@ -31,6 +34,7 @@ licence changes, Python packages, transitive dependencies.
 
 - Zero cost. Static site on GitHub Pages. No server, login or API keys.
 - Only package names, versions and public repository names leave the browser.
+- A pasted or dropped file is never named in the address bar. Only a GitHub link is.
 - No emojis anywhere in the project.
 
 ## Status rules
@@ -69,7 +73,10 @@ page never claims to know what is installed.
 
 ## Data flow
 
-1. Parse the paste. Skip `file:`, `link:`, `workspace:`, git and URL entries.
+0. For a GitHub link: fetch `package.json` from `raw.githubusercontent.com`, which allows
+   requests from any page and needs no key. The default branch, unless the link names
+   another. A branch name with a slash cannot be told from a folder, so it is not supported.
+1. Parse the file. Skip `file:`, `link:`, `workspace:`, git and URL entries.
 2. deps.dev: release dates and deprecation for each name.
 3. Names deps.dev does not know: ask the npm registry whether they exist. They
    are not sent to any other service.
@@ -84,7 +91,7 @@ The whole examination ends after 60 seconds, whatever is still missing. If the
 first eight lookups all fail, it stops at once and says so.
 
 A content security policy in the built page restricts network calls to the five
-API hosts, so the privacy promise is enforced by the browser.
+API hosts and GitHub's file host, so the privacy promise is enforced by the browser.
 
 ## Approaches considered
 
@@ -105,22 +112,38 @@ stone, its ornament and a written label, never by colour alone.
   madder `#7A2B3B`, moss `#3F5C3B`.
 - IM Fell English for names and headings. Alegreya Sans for facts and controls.
   Both are self-hosted, so no font service sees visitors.
-- One motion: the plan fills when the last check ends. It is off when the visitor
-  asks for reduced motion.
+- Motion answers an action. The large stone sinks when an examination starts, the small
+  stones rise when it ends, the chosen headstone rises, and the willow moves once when
+  the page opens. Someone stepping through quickly sees each stone at once, without
+  motion. Everything is off when the visitor asks for reduced motion.
 
 ## The page
 
-1. **The blank stone.** The form. On wide screens three small engraved stones beside
-   it link to the rules.
-2. **The plan.** One small plot per package in alphabetical order. A plot turns solid
-   when its history is read. When every check has ended the stones rise: the living
-   first, the dead last after a short pause. No verdict shows before that. The plan
-   stays as an index: choosing a stone goes to the full one. It is one tab stop, and
-   arrow keys move inside it.
-3. **Stones.** Only packages with something to say get a full stone. What to do comes
-   before the facts.
-4. **Footstones.** Alive packages with nothing to report get a low marker with a name
-   and the last release.
+**First screen: the blank stone.** One box for everything: paste a file, paste a link,
+drop a file anywhere on the page, or choose one. While a file is dragged, the whole window
+says what letting go will do. On wide screens three small engraved stones open the rules.
 
-The results can leave the page as an image, or as a Markdown to-do list for an issue.
-The image shows every package as an unnamed shape and names four.
+**Second screen: the yard.**
+
+- While the checks run, one empty plot per package fills in, with a count. The plots have
+  no names, because the order is only known at the end. No verdict shows before that.
+- Then the stones rise, the worst first in the list. Choosing one shows its full headstone:
+  beside the yard on wide windows, in a sheet from the bottom edge on narrow ones.
+  Previous and Next walk through the packages that the filter shows.
+- The yard is one tab stop, and arrow keys move inside it. On narrow windows they only
+  move. Enter opens the sheet.
+- The result can leave the page as a link (for repositories), as a Markdown to-do list for
+  an issue, or as an image. The image shows every package as an unnamed shape and names
+  four.
+
+Back returns to the first screen and Forward to the result. A result from a link has its
+own address, `?repo=owner/name`, and examines the repository again when opened. Leaving
+during an examination ends it, and a new file takes over at once. A wrong file changes
+nothing: the message appears on the screen that is on show, and a finished result stays.
+
+## The weekly check
+
+Replacement advice goes stale. Every Monday a GitHub Action runs `npm run check:records`.
+If it fails twice within a few minutes, it opens an issue with the list of problems, or
+updates the one that is open. The next check that passes closes it. The job installs
+nothing, because it holds the right to write issues.

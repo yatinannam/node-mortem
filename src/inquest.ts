@@ -81,9 +81,7 @@ async function addArchiveStatus(found: Facts[], now: Date): Promise<void> {
   }
 }
 
-/** Collects the facts about every dependency. A failing service leaves gaps, never an exception. */
-export async function holdInquest(dependencies: Dependency[], now: Date, watcher: Watcher): Promise<Facts[]> {
-  startClock(AbortSignal.timeout(longestExamination));
+async function collect(dependencies: Dependency[], now: Date, watcher: Watcher): Promise<Facts[]> {
   let failures = 0;
   let isOnline = false;
   const all = await mapLimit(dependencies, 8, async (dependency) => {
@@ -102,4 +100,23 @@ export async function holdInquest(dependencies: Dependency[], now: Date, watcher
     await Promise.all([addDownloads(found), addAdvisories(found), addArchiveStatus(found, now)]);
   }
   return all;
+}
+
+/**
+ * Collects the facts about every dependency. A failing service leaves gaps, never an exception.
+ * `cancelled` ends it early. Wait for the result before starting another one.
+ */
+export async function holdInquest(
+  dependencies: Dependency[],
+  now: Date,
+  watcher: Watcher,
+  cancelled?: AbortSignal,
+): Promise<Facts[]> {
+  const limits = [AbortSignal.timeout(longestExamination), ...(cancelled ? [cancelled] : [])];
+  startClock(AbortSignal.any(limits));
+  try {
+    return await collect(dependencies, now, watcher);
+  } finally {
+    startClock(undefined);
+  }
 }

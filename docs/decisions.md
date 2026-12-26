@@ -44,7 +44,7 @@ Newest last. Each entry says what was decided and why.
     In an issue, `@scope` could notify a stranger, and the messages are written by
     strangers.
 21. **A dropped file is read into the box but not submitted,** so a private name can
-    still be removed first.
+    still be removed first. (Replaced by 27.)
 22. **Considered and left out:** examining on paste, dark mode, fog, sound, hover
     tilt, a health score. Each adds noise or makes a claim the data does not support.
 23. **Tests run in a job that cannot publish.** Only the deploy job holds the rights
@@ -54,3 +54,25 @@ Newest last. Each entry says what was decided and why.
     staff publish placeholders from their own accounts, so the publisher proves nothing.
 25. **Nobody is sent to an unchecked version.** "Raise to" needs a full answer from OSV
     about the latest version.
+26. **Two screens instead of one long page.** Twelve packages made a page 8,700 pixels
+    tall on a phone, and 74 made one of 8,500 on a desktop. Smooth scrolling would not have
+    helped. Now the list is short and one headstone is on show at a time. The small markers
+    for healthy packages (19) are gone, because nothing has to be scrolled past any more.
+27. **Dropping or choosing a file examines it at once.** The text next to it says so, the
+    window repeats it during the drag, and the note on privacy is on the same screen. An
+    extra press of a button after a drop looked like a page that had not reacted.
+28. **GitHub links read the raw file, not the API.** The API allows 60 calls an hour, and
+    the archive checks need them.
+29. **Only repositories get an address.** Putting a pasted file in the address bar would
+    send it to browser history and to everyone the link is shared with.
+30. **GSAP for motion, Lenis for wheel scrolling.** Asked for by the owner. Together they
+    add about 40 kB of compressed script. Both work under the strict security policy. GSAP
+    is free but not open source, so the README says so.
+31. **Only the stones in view rise.** With 75 packages the visible rows stayed empty while
+    stones far below came up.
+32. **The weekly check keeps one issue** and closes it itself. A new issue every week would
+    be ignored.
+33. **The headstone stands next to the headline, not below it.** On a laptop 640 pixels
+    tall, the advice was under the fold for every dead package of the example.
+34. **The page never changes its width.** Scroll bars that came and went with the height of
+    a stone moved every button by 16 pixels.

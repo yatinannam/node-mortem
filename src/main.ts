@@ -1,84 +1,118 @@
 import '@fontsource/im-fell-english/latin-400.css';
 import '@fontsource/alegreya-sans/latin-400.css';
 import '@fontsource/alegreya-sans/latin-700.css';
-import { byId, el } from './dom.ts';
+import { Detail } from './detail.ts';
+import { byId, el, openModal } from './dom.ts';
 import { example } from './example.ts';
+import { takeFiles } from './files.ts';
+import { getText } from './http.ts';
 import { holdInquest } from './inquest.ts';
-import { parsePackageJson } from './parse.ts';
-import { Plan } from './plan.ts';
+import { gust, jumpTo, sink, smoothScrolling, surface } from './motion.ts';
+import { parsePackageJson, type ParseResult } from './parse.ts';
 import { records } from './records.ts';
 import { willow } from './scenery.ts';
-import { drawShareImage, toPng } from './share.ts';
-import { capImage, miniature, renderGrave, sides } from './stone.ts';
-import {
-  bury,
-  chooseStones,
-  countOf,
-  headline,
-  inWords,
-  isHealthy,
-  sortGraves,
-  statuses,
-  statusNames,
-  type Grave,
-} from './summary.ts';
-import { toMarkdown } from './todo.ts';
+import { setUpSharing, type Result } from './sharing.ts';
+import { parseRepoLink, query, rawUrl, shortLink, type RepoFolder } from './source.ts';
+import { capImage, miniature, sides } from './stone.ts';
+import { bury, countOf, headline, inWords, sortGraves, statuses, statusNames, type Grave } from './summary.ts';
 import type { Status } from './types.ts';
+import { Yard } from './yard.ts';
 
 type Filter = Status | 'all';
+type Parsed = Extract<ParseResult, { ok: true }>;
 
 const announcer = byId('announcer', HTMLElement);
+const intake = byId('intake', HTMLElement);
+const slab = byId('slab', HTMLElement);
+const heading = byId('title', HTMLElement);
 const paste = byId('paste', HTMLTextAreaElement);
 const examine = byId('examine', HTMLButtonElement);
-const exampleButton = byId('example', HTMLButtonElement);
 const problem = byId('problem', HTMLElement);
-const planSection = byId('plan', HTMLElement);
-const planActions = byId('plan-actions', HTMLElement);
+const yardView = byId('yard', HTMLElement);
+const origin = byId('origin', HTMLElement);
 const summary = byId('summary', HTMLElement);
-const results = byId('results', HTMLElement);
-const skippedNote = byId('skipped', HTMLElement);
+const progress = byId('progress', HTMLElement);
 const filters = byId('filters', HTMLElement);
-const graveList = byId('graves', HTMLUListElement);
-const healthyTitle = byId('healthy-title', HTMLElement);
-const footstoneList = byId('footstones', HTMLUListElement);
-const share = byId('share', HTMLButtonElement);
-const copyList = byId('copy-list', HTMLButtonElement);
-const dialog = byId('share-dialog', HTMLDialogElement);
-const canvas = byId('share-canvas', HTMLCanvasElement);
-const shareNote = byId('share-note', HTMLElement);
-const send = byId('share-send', HTMLButtonElement);
-const download = byId('share-download', HTMLButtonElement);
-const copyImage = byId('share-copy', HTMLButtonElement);
+const yardProblem = byId('yard-problem', HTMLElement);
+const said = byId('chosen', HTMLElement);
+const rules = byId('rules', HTMLDialogElement);
+const usualTitle = document.title;
 
-let graves: Grave[] = [];
-let stones = new Map<Grave, HTMLLIElement>();
-let examinedAt = new Date();
+let screen: 'intake' | 'yard' = 'intake';
+let result: Result = { graves: [], examinedAt: new Date() };
+/** The stones that the filter shows. */
+let shown: Grave[] = [];
+let chosen: Grave | undefined;
+
+/** Numbers the examinations. Starts at the time, so that numbers in the history of a reloaded page never fit. */
+let count = Date.now();
+/** The examination that `result` belongs to, once it is complete. */
+let finished = 0;
+/** Ends the examination that is running. */
+let stop = new AbortController();
 let isBusy = false;
+let queue = Promise.resolve();
 
-const plan = new Plan(byId('plots', HTMLUListElement), byId('plan-line', HTMLElement), goTo);
+const setSharing = setUpSharing(() => result);
+const yard = new Yard(byId('plots', HTMLUListElement), (grave, isStep) => {
+  // On narrow windows arrow keys only move. The sheet opens on Enter or a tap.
+  if (isStep && !detail.isBeside) return;
+  choose(grave);
+  detail.open();
+});
+const detail = new Detail({
+  step(by) {
+    const index = chosen ? shown.indexOf(chosen) : -1;
+    const next = shown.at((index + by) % shown.length);
+    if (!next) return;
+    choose(next);
+    yard.follow(next);
+  },
+  closed() {
+    if (chosen && screen === 'yard') yard.point(chosen, true);
+  },
+  moved() {
+    if (finished && screen === 'yard') settle();
+  },
+});
 
 /* The scenery */
 
-byId('tree', HTMLElement).append(willow());
+const tree = willow();
+byId('tree', HTMLElement).append(tree);
+tree.addEventListener('pointerenter', () => gust(tree));
 byId('slab-cap', HTMLElement).append(capImage('dead'));
 byId('slab-body', HTMLElement).prepend(sides());
 for (const place of document.querySelectorAll<HTMLElement>('[data-stone]')) {
   place.prepend(miniature(place.dataset.stone as Status));
 }
+smoothScrolling();
+gust(tree);
 
-/* Stones and filters */
+/* The yard: choosing and filtering */
+
+function choose(grave: Grave, isSaid = true): void {
+  chosen = grave;
+  yard.select(grave);
+  detail.show(grave, shown.indexOf(grave), shown.length, result.examinedAt);
+  const status = statusNames[grave.verdict.status].toLowerCase();
+  // Inside the sheet, because everything outside an open dialog is silent.
+  said.textContent = isSaid ? `${grave.facts.name}, ${status}. ${grave.epitaph.cause}` : '';
+}
 
 function show(filter: Filter): void {
   for (const button of filters.querySelectorAll('button')) {
     button.setAttribute('aria-pressed', String(button.dataset.filter === filter));
   }
-  const shown = graves.filter((grave) => filter === 'all' || grave.verdict.status === filter);
-  const healthy = shown.filter(isHealthy);
-  stones = new Map(shown.map((grave) => [grave, renderGrave(grave, examinedAt)]));
-  const stonesOf = (some: Grave[]) => some.flatMap((grave) => stones.get(grave) ?? []);
-  graveList.replaceChildren(...stonesOf(shown.filter((grave) => !isHealthy(grave))));
-  footstoneList.replaceChildren(...stonesOf(healthy));
-  healthyTitle.hidden = healthy.length === 0;
+  shown = result.graves.filter((grave) => filter === 'all' || grave.verdict.status === filter);
+}
+
+/** Puts a stone on show after the list or the window changed: the one that was there, or the first. */
+function settle(): void {
+  const grave = chosen && shown.includes(chosen) ? chosen : shown[0];
+  if (!grave) return;
+  if (detail.isBeside) choose(grave, false);
+  else yard.point(grave);
 }
 
 function filterButton(filter: Filter, name: string, count: number): HTMLButtonElement {
@@ -92,206 +126,262 @@ function filterButton(filter: Filter, name: string, count: number): HTMLButtonEl
   button.disabled = count === 0;
   button.addEventListener('click', () => {
     show(filter);
-    announcer.textContent = `Showing ${count} ${filter === 'all' ? '' : `${name.toLowerCase()} `}${count === 1 ? 'package' : 'packages'}`;
-    // The list gets shorter. Without this the reader could end up far below it.
-    if (results.getBoundingClientRect().top < 0) results.scrollIntoView({ behavior: 'instant', block: 'start' });
+    yard.show(shown);
+    settle();
+    const kind = filter === 'all' ? '' : `${name.toLowerCase()} `;
+    announcer.textContent = `Showing ${count} ${kind}${count === 1 ? 'package' : 'packages'}`;
   });
   return button;
 }
 
-function goTo(grave: Grave): void {
-  if (!stones.has(grave)) show('all');
-  const stone = stones.get(grave);
-  if (!stone) return;
-  stone.scrollIntoView({ block: 'start' });
-  stone.focus({ preventScroll: true });
-  stone.classList.add('found');
-  setTimeout(() => stone.classList.remove('found'), 1600);
+/* Moving between the two screens */
+
+function closeDialogs(): void {
+  for (const dialog of document.querySelectorAll<HTMLDialogElement>('dialog[open]')) dialog.close();
 }
 
-function showResults(skipped: string[]): void {
+function showYard(): void {
+  closeDialogs();
+  problem.textContent = '';
+  yardProblem.textContent = '';
+  document.title = result.link ? `${result.link}: Node Mortem` : usualTitle;
+  const enter = () => {
+    intake.hidden = true;
+    yardView.hidden = false;
+    jumpTo(0);
+    summary.focus({ preventScroll: true });
+  };
+  if (screen === 'yard') enter();
+  else sink(slab, enter);
+  screen = 'yard';
+}
+
+function showIntake(): void {
+  closeDialogs();
+  problem.textContent = '';
+  document.title = usualTitle;
+  if (screen === 'intake') return;
+  screen = 'intake';
+  yardView.hidden = true;
+  intake.hidden = false;
+  surface(slab);
+  jumpTo(0);
+  // A focused text box would open the keyboard on a phone.
+  if (matchMedia('(hover: hover)').matches) {
+    paste.focus({ preventScroll: true });
+    // The next paste replaces what is there.
+    paste.select();
+  } else heading.focus({ preventScroll: true });
+}
+
+/** `run` is the number of the examination that an entry shows, or 0 for the first screen. */
+function remember(run: number, address = '', isReplacing = false): void {
+  history[isReplacing ? 'replaceState' : 'pushState']({ run }, '', address || location.pathname);
+}
+
+/** Follows the address and the history entry, after a link, Back or Forward. */
+function restore(): void {
+  cancel();
+  const { run } = (history.state ?? {}) as { run?: number };
+  if (run && run === finished) {
+    showYard();
+    settle();
+    return;
+  }
+  showIntake();
+  const link = new URLSearchParams(location.search).get('repo');
+  if (link === null) return;
+  paste.value = link;
+  if (parseRepoLink(link)) start(link, '', true);
+  else complain('This address does not name a GitHub repository. It should end like ?repo=expressjs/express.', true);
+}
+
+/* Examining */
+
+/** Says what went wrong on the screen that is on show. What is there stays there. */
+function complain(message: string, isInputWrong = false): void {
+  (screen === 'yard' ? yardProblem : problem).textContent = message;
+  if (screen === 'yard') return;
+  paste.setAttribute('aria-invalid', String(isInputWrong));
+  if (isInputWrong) paste.focus();
+}
+
+/** The button stays focusable while busy, so keyboard users keep their place. */
+function setBusy(busy: boolean, label = 'Examining'): void {
+  isBusy = busy;
+  examine.textContent = busy ? label : 'Examine dependencies';
+  examine.setAttribute('aria-disabled', String(busy));
+}
+
+function cancel(): void {
+  stop.abort();
+  setBusy(false);
+}
+
+async function inspect(run: number, parsed: Parsed, label: string, link: string | undefined, signal: AbortSignal) {
+  const { dependencies, skipped } = parsed;
+  const total = dependencies.length;
+  const packages = `${inWords(total)} ${total === 1 ? 'package' : 'packages'}`;
+  const examinedAt = new Date();
+  let read = 0;
+
+  finished = 0;
+  result = { graves: [], examinedAt, link };
+  chosen = undefined;
+  setSharing(false);
+  detail.clear();
+  filters.replaceChildren();
+  origin.textContent = label;
+  summary.textContent = `Examining ${packages}`;
+  announcer.textContent = `Examining ${packages}`;
+  progress.textContent = 'Reading release histories';
+  yard.dig(total);
+  showYard();
+
+  const facts = await holdInquest(
+    dependencies,
+    examinedAt,
+    {
+      onRead: () => {
+        if (signal.aborted) return;
+        yard.markRead();
+        progress.textContent = `Reading release histories: ${++read} of ${total}`;
+      },
+      onStage: (message) => {
+        if (!signal.aborted) progress.textContent = message;
+      },
+    },
+    signal,
+  );
+  if (signal.aborted) return;
+  if (facts.every((one) => one.record === 'failed')) {
+    remember(0, '', true);
+    showIntake();
+    complain('No package could be looked up. Check your connection or ad blocker, then try again.');
+    return;
+  }
+
+  result.graves = sortGraves(facts.map((one) => bury(one, examinedAt, records)));
+  finished = run;
+  const { graves } = result;
   summary.textContent = headline(graves);
-  skippedNote.textContent = skipped.length
+  announcer.textContent = headline(graves);
+  progress.textContent = skipped.length
     ? `Skipped, because they do not come from the npm registry: ${skipped.join(', ')}.`
-    : '';
+    : detail.isBeside
+      ? ''
+      : 'Choose a stone to read it.';
   filters.replaceChildren(
     filterButton('all', 'All', graves.length),
     ...statuses
       .filter((status) => status !== 'unmarked' || countOf(graves, status) > 0)
       .map((status) => filterButton(status, statusNames[status], countOf(graves, status))),
   );
-  share.disabled = chooseStones(graves).length === 0;
-  planActions.hidden = false;
-  results.hidden = false;
+  setSharing(true);
   show('all');
-  plan.reveal(graves);
-  summary.focus({ preventScroll: true });
+  yard.raise(shown);
+  settle();
 }
 
-/* Examining */
-
-function showProblem(message: string, isInputWrong = false): void {
-  problem.textContent = message;
-  paste.setAttribute('aria-invalid', String(isInputWrong));
-}
-
-/** The buttons stay focusable while busy, so keyboard users keep their place. */
-function setBusy(busy: boolean): void {
-  isBusy = busy;
-  examine.textContent = busy ? 'Examining' : 'Examine dependencies';
-  for (const button of [examine, exampleButton]) button.setAttribute('aria-disabled', String(busy));
-}
-
-async function run(): Promise<void> {
-  const parsed = parsePackageJson(paste.value);
-  showProblem(parsed.ok ? '' : parsed.error, !parsed.ok);
-  if (!parsed.ok) {
-    paste.focus();
-    return;
+/** Takes the text of a package.json or a link to one. A good one ends the examination that is running. */
+function start(text: string, label: string, isLanding = false): void {
+  const place = parseRepoLink(text);
+  const parsed = place ? undefined : parsePackageJson(text);
+  if (parsed && !parsed.ok) {
+    const isOneLine = /^[^{}\n]+$/.test(text.trim());
+    const hint = 'Paste a whole package.json, or a GitHub link such as github.com/expressjs/express.';
+    return complain(isOneLine ? hint : parsed.error, true);
   }
 
-  const names = parsed.dependencies.map((dependency) => dependency.name);
-  const count = `${inWords(names.length)} ${names.length === 1 ? 'package' : 'packages'}`;
-  setBusy(true);
-  results.hidden = true;
-  planActions.hidden = true;
-  examinedAt = new Date();
-  summary.textContent = `Examining ${count}`;
-  announcer.textContent = `Examining ${count}`;
-  plan.begin(names);
-  plan.say('Reading release histories');
-  planSection.hidden = false;
-  planSection.scrollIntoView({ block: 'start' });
-
-  try {
-    const facts = await holdInquest(parsed.dependencies, examinedAt, {
-      onRead: (name) => plan.markRead(name),
-      onStage: (message) => plan.say(message),
-    });
-    announcer.textContent = '';
-    if (facts.every((one) => one.record === 'failed')) {
-      planSection.hidden = true;
-      showProblem('No package could be looked up. Check your connection or ad blocker, then try again.');
-      examine.scrollIntoView({ block: 'center' });
-      return;
+  cancel();
+  stop = new AbortController();
+  const { signal } = stop;
+  const run = ++count;
+  problem.textContent = '';
+  paste.setAttribute('aria-invalid', 'false');
+  setBusy(true, place && 'Fetching the file');
+  const work = async () => {
+    if (signal.aborted) return;
+    try {
+      const source = place ? await fetchFile(place, signal) : parsed;
+      if (!source) return;
+      const link = place && shortLink(place);
+      remember(run, link && query(link), isLanding);
+      await inspect(run, source, link ?? label, link, signal);
+    } finally {
+      if (!signal.aborted) setBusy(false);
     }
-    graves = sortGraves(facts.map((one) => bury(one, examinedAt, records)));
-    showResults(parsed.skipped);
-  } finally {
-    setBusy(false);
-  }
+  };
+  // One after the other. An unexpected error must not block the next one.
+  queue = queue.catch(() => undefined).then(work);
 }
+
+/** The package.json at a place on GitHub. Says what is wrong and returns nothing if there is none. */
+async function fetchFile(place: RepoFolder, signal: AbortSignal): Promise<Parsed | undefined> {
+  let source: string | undefined;
+  try {
+    source = await getText(rawUrl(place), signal);
+  } catch {
+    if (!signal.aborted) complain('GitHub did not answer. Check your connection, then try again.');
+    return undefined;
+  }
+  if (source === undefined) {
+    const hint = 'It may be in another folder, or the repository is private.';
+    complain(`There is no package.json at that address. ${hint}`, true);
+    return undefined;
+  }
+  const parsed = parsePackageJson(source);
+  if (parsed.ok) return parsed;
+  complain(`${parsed.error} In a repository with many packages, link to the folder of one.`, true);
+  return undefined;
+}
+
+/** A dropped or chosen file. A wrong one changes nothing but the message. */
+function startFile(text: string, name: string): void {
+  const parsed = parsePackageJson(text);
+  if (!parsed.ok) return complain(`${name}: ${parsed.error}`);
+  paste.value = text;
+  start(text, name);
+}
+
+/* Controls */
 
 byId('form', HTMLFormElement).addEventListener('submit', (event) => {
   event.preventDefault();
-  if (!isBusy) void run();
+  if (!isBusy) start(paste.value, 'Your package.json');
 });
-
-exampleButton.addEventListener('click', () => {
-  if (isBusy) return;
+paste.addEventListener('input', () => {
+  // Whoever changes the text no longer waits for the old one.
+  if (isBusy) cancel();
+});
+paste.addEventListener('keydown', (event) => {
+  // A link is one line, so Enter means go. In a pasted file it stays a line break.
+  if (event.key !== 'Enter' || event.isComposing || !parseRepoLink(paste.value)) return;
+  event.preventDefault();
+  if (!isBusy) start(paste.value, '');
+});
+byId('example', HTMLButtonElement).addEventListener('click', () => {
   paste.value = example;
-  void run();
+  start(example, 'An old example app');
 });
-
-/* Dropping a file anywhere on the page */
-
-if (matchMedia('(hover: hover)').matches) paste.placeholder = 'Paste the file here, or drop it on the page';
-
-const hasFile = (event: DragEvent) => event.dataTransfer?.types.includes('Files') ?? false;
-
-document.addEventListener('dragover', (event) => {
-  if (!hasFile(event)) return;
-  event.preventDefault();
-  document.body.classList.add('dropping');
-});
-document.addEventListener('dragleave', (event) => {
-  if (!event.relatedTarget) document.body.classList.remove('dropping');
-});
-document.addEventListener('drop', async (event) => {
-  if (!hasFile(event)) return;
-  event.preventDefault();
-  document.body.classList.remove('dropping');
-  const file = event.dataTransfer?.files[0];
-  if (!file || isBusy) return;
-  if (file.size > 1_000_000) {
-    showProblem('That file is too large to be a package.json.', true);
-    return;
-  }
-  try {
-    paste.value = await file.text();
-  } catch {
-    showProblem('That could not be read. Drop a single package.json file.', true);
-    return;
-  }
-  showProblem('');
-  announcer.textContent = `${file.name} is in the box. Nothing has been sent yet.`;
-  paste.scrollIntoView({ block: 'center' });
-  examine.focus({ preventScroll: true });
-});
-
-/* Copying and sharing */
-
-const flashes = new Map<HTMLButtonElement, number>();
-
-/** Shows the outcome on the button for a moment. */
-function flash(button: HTMLButtonElement, text: string): void {
-  clearTimeout(flashes.get(button));
-  const usual = (button.dataset.usual ??= button.textContent ?? '');
-  button.textContent = text;
-  announcer.textContent = text;
-  flashes.set(button, window.setTimeout(() => (button.textContent = usual), 2000));
+for (const button of document.querySelectorAll<HTMLButtonElement>('[data-repo]')) {
+  button.addEventListener('click', () => {
+    paste.value = `github.com/${button.dataset.repo}`;
+    start(paste.value, '');
+  });
 }
+takeFiles(startFile, complain);
 
-copyList.addEventListener('click', async () => {
-  try {
-    await navigator.clipboard.writeText(toMarkdown(graves, examinedAt));
-    flash(copyList, 'Copied');
-  } catch {
-    flash(copyList, 'Copying was blocked');
-  }
+byId('another', HTMLButtonElement).addEventListener('click', () => {
+  cancel();
+  remember(0);
+  showIntake();
 });
+addEventListener('popstate', restore);
 
-const imageFile = async () => new File([await toPng(canvas)], 'node-mortem.png', { type: 'image/png' });
+for (const button of document.querySelectorAll('[data-rules]')) {
+  button.addEventListener('click', () => openModal(rules));
+}
+byId('rules-close', HTMLButtonElement).addEventListener('click', () => rules.close());
 
-share.addEventListener('click', async () => {
-  let isDrawn = true;
-  try {
-    await drawShareImage(canvas, graves, examinedAt);
-  } catch {
-    isDrawn = false;
-  }
-  for (const part of [canvas, download, copyImage]) part.hidden = !isDrawn;
-  const probe = new File([], 'node-mortem.png', { type: 'image/png' });
-  send.hidden = !isDrawn || !navigator.canShare?.({ files: [probe] });
-  dialog.showModal();
-  shareNote.textContent = isDrawn
-    ? 'It names the packages on the four large stones. Nothing has been uploaded.'
-    : 'This browser could not draw the image.';
-});
-
-byId('share-close', HTMLButtonElement).addEventListener('click', () => dialog.close());
-
-send.addEventListener('click', async () => {
-  try {
-    await navigator.share({ files: [await imageFile()] });
-  } catch {
-    // The visitor closed the share sheet.
-  }
-});
-
-download.addEventListener('click', async () => {
-  const url = URL.createObjectURL(await imageFile());
-  el('a', { href: url, download: 'node-mortem.png' }).click();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
-});
-
-copyImage.addEventListener('click', async () => {
-  try {
-    await navigator.clipboard.write([new ClipboardItem({ 'image/png': toPng(canvas) })]);
-    flash(copyImage, 'Copied');
-    // The page behind an open dialog is silent, so this is said inside it.
-    shareNote.textContent = 'The image is on your clipboard.';
-  } catch {
-    shareNote.textContent = 'This browser did not allow copying. Download the image instead.';
-  }
-});
+if (location.search) restore();

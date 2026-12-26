@@ -2,14 +2,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import config, { contentSecurityPolicy, policy } from '../vite.config.ts';
 import { breakable, el, externalLink } from '../src/dom.ts';
-import { Plan } from '../src/plan.ts';
 import { records } from '../src/records.ts';
-import { renderGrave } from '../src/stone.ts';
+import { renderStone } from '../src/stone.ts';
 import { bury } from '../src/summary.ts';
 import type { Facts } from '../src/types.ts';
+import { Yard } from '../src/yard.ts';
 import { facts, now } from './helpers.ts';
 
-const stone = (changes: Partial<Facts>) => renderGrave(bury(facts(changes), now, records), now);
+const stone = (changes: Partial<Facts>) => renderStone(bury(facts(changes), now, records), now);
 const links = (root: Element) => [...root.querySelectorAll('a')].map((link) => link.getAttribute('href'));
 
 describe('stones', () => {
@@ -54,68 +54,67 @@ describe('stones', () => {
     expect(labels(quiet)[0]).toBe('Consider');
   });
 
-  it('gives healthy packages a small marker', () => {
-    expect(stone({}).className).toBe('footstone');
-    expect(stone({ latestAdvisories: undefined }).className).toContain('grave');
+  it('gives healthy packages a full stone too', () => {
+    const healthy = stone({});
+    expect(healthy.className).toBe('grave grave-alive');
+    expect(healthy.querySelector('.status')?.textContent).toBe('Alive');
   });
 });
 
-describe('plan', () => {
+describe('yard', () => {
   const build = (choose = vi.fn()) => {
     const list = document.createElement('ul');
-    const line = document.createElement('p');
-    document.body.replaceChildren(list, line);
+    document.body.replaceChildren(list);
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
-    const plan = new Plan(list, line, choose);
-    plan.begin(['a', 'b', 'c']);
-    return { plan, list, line, choose };
+    const yard = new Yard(list, choose);
+    yard.dig(3);
+    return { yard, list, choose };
   };
   const graves = [
-    bury(facts({ name: 'a' }), now, {}),
     bury(facts({ name: 'b', deprecated: true }), now, {}),
+    bury(facts({ name: '@scope/a' }), now, {}),
     bury(facts({ name: 'c', record: 'missing' }), now, {}),
   ];
+  const press = (key: string, more = {}) => {
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...more });
+    document.activeElement?.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
 
-  it('shows no verdict before every check has ended', () => {
-    const { plan, list } = build();
-    plan.markRead('b');
+  it('shows no verdict and no name before every check has ended', () => {
+    const { yard, list } = build();
+    yard.markRead();
+    yard.markRead();
     expect(list.querySelectorAll('.stub')).toHaveLength(3);
-    expect(list.querySelectorAll('.read')).toHaveLength(1);
-    expect(list.querySelector('.miniature, a')).toBeNull();
+    expect(list.querySelectorAll('.read')).toHaveLength(2);
+    expect(list.querySelector('.miniature, button')).toBeNull();
+    expect(list.textContent).toBe('');
     expect(list.getAttribute('aria-hidden')).toBe('true');
   });
 
   it('names every stone and is a single tab stop that arrows move through', () => {
-    const { plan, list, line } = build();
-    plan.reveal(graves);
-    const all = [...list.querySelectorAll('a')];
-    expect(all.map((link) => link.getAttribute('aria-label'))).toEqual([
-      'a: alive, 1K downloads last week', 'b: dead, 1K downloads last week', 'c: unmarked, 1K downloads last week',
-    ]);
+    const { yard, list, choose } = build();
+    yard.raise(graves);
+    yard.select(graves[0]!);
+    const all = [...list.querySelectorAll('button')];
+    expect(all.map((plot) => plot.textContent)).toEqual(['b, dead', '@scope/a, alive', 'c, unmarked']);
     expect(list.hasAttribute('aria-hidden')).toBe(false);
-    const press = (key: string) =>
-      document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
     all[0]?.focus();
     press('ArrowRight');
     expect(document.activeElement).toBe(all[1]);
-    expect(line.textContent).toBe('b: dead, 1K downloads last week');
+    expect(choose).toHaveBeenLastCalledWith(graves[1], true);
     press('End');
     press('ArrowRight');
     expect(document.activeElement).toBe(all[2]);
-    expect(all.map((link) => link.getAttribute('tabindex'))).toEqual(['-1', '-1', '0']);
+    expect(all.map((plot) => plot.tabIndex)).toEqual([-1, -1, 0]);
   });
 
   it('moves by row, and leaves browser shortcuts alone', () => {
-    const { plan, list } = build();
-    plan.reveal(graves);
+    const { yard, list } = build();
+    yard.raise(graves);
     // Two plots in the first row, one in the second.
     [...list.children].forEach((plot, i) => Object.defineProperty(plot, 'offsetTop', { value: i < 2 ? 0 : 80 }));
-    const all = [...list.querySelectorAll('a')];
-    const press = (key: string, more = {}) => {
-      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...more });
-      document.activeElement?.dispatchEvent(event);
-      return event.defaultPrevented;
-    };
+    const all = [...list.querySelectorAll('button')];
     all[0]?.focus();
     expect(press('ArrowDown')).toBe(true);
     expect(document.activeElement).toBe(all[2]);
@@ -125,21 +124,26 @@ describe('plan', () => {
     expect(document.activeElement).toBe(all[0]);
   });
 
-  it('goes to the chosen stone', () => {
-    const { plan, list, choose } = build();
-    plan.reveal(graves);
-    list.querySelectorAll('a')[1]?.click();
-    expect(choose).toHaveBeenCalledWith(graves[1]);
+  it('marks only the stone on show', () => {
+    const { yard, list, choose } = build();
+    yard.raise(graves);
+    expect(list.querySelector('[aria-current=true]')).toBeNull();
+    list.querySelectorAll('button')[1]?.click();
+    expect(choose).toHaveBeenCalledWith(graves[1], false);
+    yard.select(graves[1]!);
+    yard.select(graves[2]!);
+    expect([...list.querySelectorAll('[aria-current=true]')].map((plot) => plot.textContent)).toEqual(['c, unmarked']);
   });
 });
 
-it('ships a policy that allows only the five API hosts', () => {
+it('ships a policy that allows only the six data hosts', () => {
   expect(config.plugins).toContain(contentSecurityPolicy);
   const tags = contentSecurityPolicy.transformIndexHtml();
   expect(tags[0]?.attrs).toEqual({ 'http-equiv': 'Content-Security-Policy', content: policy });
   const rules = Object.fromEntries(policy.split('; ').map((rule) => [rule.split(' ')[0], rule.split(' ').slice(1)]));
   expect(rules['connect-src']).toEqual([
     'https://api.deps.dev', 'https://registry.npmjs.org', 'https://api.npmjs.org', 'https://api.osv.dev', 'https://api.github.com',
+    'https://raw.githubusercontent.com',
   ]);
   expect(rules['default-src']).toEqual(["'none'"]);
   expect(rules['script-src']).toEqual(["'self'"]);

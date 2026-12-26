@@ -10,7 +10,7 @@ export const policy = [
   "img-src 'self' blob: data:",
   "base-uri 'none'",
   "form-action 'none'",
-  'connect-src https://api.deps.dev https://registry.npmjs.org https://api.npmjs.org https://api.osv.dev https://api.github.com',
+  'connect-src https://api.deps.dev https://registry.npmjs.org https://api.npmjs.org https://api.osv.dev https://api.github.com https://raw.githubusercontent.com',
 ].join('; ');
 
 export const contentSecurityPolicy = {

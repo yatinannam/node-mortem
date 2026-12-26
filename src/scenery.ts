@@ -9,7 +9,7 @@ export function willow(): SVGSVGElement {
 
   const foot = 480;
   let limbs = '';
-  let strands = '';
+  const curtains: string[] = [];
   // Limbs fan out from the trunk. Strands hang from the outer part of each one.
   for (const [reach, top] of [[-128, 150], [-92, 88], [-50, 48], [-8, 30], [38, 44], [84, 80], [126, 142]] as const) {
     const start = [165 + reach * 0.06, 300] as const;
@@ -18,6 +18,7 @@ export function willow(): SVGSVGElement {
     for (const offset of [-2, 0, 2]) {
       limbs += `M${point(start[0] + offset, start[1])}Q${point(bend[0] + offset, bend[1])} ${point(end[0], end[1])}`;
     }
+    let strands = '';
     for (let i = 0; i < 26; i++) {
       const t = between(0.42, 1);
       const x = (1 - t) ** 2 * start[0] + 2 * t * (1 - t) * bend[0] + t ** 2 * end[0];
@@ -26,6 +27,7 @@ export function willow(): SVGSVGElement {
       const low = Math.min(y + between(110, 250), foot - between(28, 90));
       strands += `M${point(x, y)}C${point(x + out * 0.6, y - 14)} ${point(x + out, y + 6)} ${point(x + out, y + 40)}S${point(x + out * 1.25, low - 40)} ${point(x + out * 1.1, low)}`;
     }
+    curtains.push(strands);
   }
 
   let bark = '';
@@ -34,5 +36,6 @@ export function willow(): SVGSVGElement {
     const root = x + (i - 5) * 4.5;
     bark += `M${point(x, 296 + random() * 10)}C${point(x - 2, 360)} ${point(x + 2, 420)} ${point(root, foot - random() * 5)}`;
   }
-  return svg(`0 0 330 ${foot}`, 'willow', { strands, limbs, bark });
+  // One path of strands for each limb, so that the wind can move them one after the other.
+  return svg(`0 0 330 ${foot}`, 'willow', { strands: curtains, limbs, bark });
 }

@@ -6,7 +6,7 @@
     <title>Node Mortem: which of your npm dependencies are dead?</title>
     <meta
       name="description"
-      content="Paste a package.json and see which npm dependencies are dead, dying or just quiet, why, and what to use instead. Free, no login."
+      content="Paste a package.json or a GitHub link and see which npm dependencies are dead, dying or just quiet, why, and what to use instead. Free, no login."
     />
     <meta name="theme-color" content="#dde2da" />
     <meta property="og:type" content="website" />
@@ -37,90 +37,129 @@
     <p class="visually-hidden" id="announcer" role="status"></p>
     <p id="new-tab" hidden>Opens in a new tab</p>
 
-    <header class="yard">
-      <div class="yard-tree" id="tree"></div>
-      <div class="slab" id="slab">
-        <div class="slab-cap" id="slab-cap"></div>
-        <div class="slab-body" id="slab-body">
-          <h1>Node Mortem</h1>
-          <p class="lead">Find out which of your npm dependencies are dead, dying or just quiet.</p>
-          <form id="form" novalidate>
-            <label for="paste">Paste your package.json</label>
-            <textarea
-              id="paste"
-              rows="4"
-              spellcheck="false"
-              autocomplete="off"
-              autocapitalize="off"
-              aria-describedby="problem privacy"
-              placeholder="Paste the file here"
-            ></textarea>
-            <p class="problem" id="problem" role="alert"></p>
-            <div class="actions">
-              <button class="button" id="examine" type="submit">Examine dependencies</button>
-              <button class="link-button" id="example" type="button">Use an example</button>
-            </div>
-            <p class="fine" id="privacy">
-              The file stays in your browser. Only package names, versions and their GitHub repositories are looked up,
-              at deps.dev, npm, OSV and GitHub. Remove private package names first if they are secret.
-            </p>
-          </form>
-        </div>
-      </div>
-      <ul class="legend" role="list" aria-label="What the stones mean">
-        <li><a href="#rule-dead" data-stone="dead"><span>Dead</span></a></li>
-        <li><a href="#rule-dying" data-stone="dying"><span>Dying</span></a></li>
-        <li><a href="#rule-zombie" data-stone="zombie"><span>Zombie</span></a></li>
-      </ul>
-    </header>
-
     <main>
-      <section class="plan" id="plan" hidden aria-labelledby="summary">
-        <h2 id="summary" tabindex="-1"></h2>
-        <p class="plan-line" id="plan-line"></p>
-        <ul class="plots" id="plots" role="list" aria-label="Plan of the yard. Arrow keys move between stones."></ul>
-        <div class="actions" id="plan-actions" hidden>
-          <button class="button" id="share" type="button">Make a share image</button>
-          <button class="button button-plain" id="copy-list" type="button">Copy as a to-do list</button>
+      <section class="intake" id="intake" aria-labelledby="title">
+        <div class="tree" id="tree"></div>
+        <div class="slab" id="slab">
+          <div class="slab-cap" id="slab-cap"></div>
+          <div class="slab-body" id="slab-body">
+            <h1 id="title" tabindex="-1">Node Mortem</h1>
+            <p class="lead">Find out which of your npm dependencies are dead, dying or just quiet.</p>
+            <form id="form" novalidate>
+              <label for="paste">Your package.json, or a GitHub link</label>
+              <div class="box">
+                <textarea
+                  id="paste"
+                  rows="2"
+                  spellcheck="false"
+                  autocomplete="off"
+                  autocapitalize="off"
+                  aria-describedby="problem privacy"
+                  placeholder="Paste it here"
+                ></textarea>
+                <p class="box-foot">
+                  <span id="drop-hint">Drop the file here to examine it</span>
+                  <button class="link-button" id="choose" type="button">Choose a file</button>
+                  <input id="picker" type="file" accept=".json,application/json" hidden />
+                </p>
+              </div>
+              <p class="problem" id="problem" role="alert"></p>
+              <button class="button" id="examine" type="submit">Examine dependencies</button>
+              <p class="tries">
+                Nothing at hand? Try
+                <button class="link-button" id="example" type="button">an old app</button>,
+                <button class="link-button" data-repo="bower/bower" type="button">bower/bower</button> or
+                <button class="link-button" data-repo="expressjs/express" type="button">expressjs/express</button>.
+              </p>
+              <p class="fine" id="privacy">
+                The file stays in your browser. Only package names, versions and their GitHub repositories are looked
+                up, at deps.dev, npm, OSV and GitHub. Remove private package names first if they are secret.
+              </p>
+            </form>
+          </div>
         </div>
+        <ul class="legend" role="list" aria-label="How a verdict is reached">
+          <li><button type="button" data-rules data-stone="dead"><span>Dead</span></button></li>
+          <li><button type="button" data-rules data-stone="dying"><span>Dying</span></button></li>
+          <li><button type="button" data-rules data-stone="zombie"><span>Zombie</span></button></li>
+        </ul>
       </section>
 
-      <section id="results" hidden aria-label="Stones">
-        <p class="skipped" id="skipped"></p>
-        <div class="toolbar">
-          <div class="filters" id="filters" role="group" aria-label="Show packages by status"></div>
+      <section class="yard" id="yard" hidden aria-labelledby="summary">
+        <div class="yard-top">
+          <p class="origin" id="origin"></p>
+          <button class="link-button" id="another" type="button">Examine another</button>
+          <div class="actions">
+            <button class="link-button" id="copy-link" type="button" hidden>Copy link</button>
+            <button class="button button-plain" id="copy-list" type="button">Copy to-do list</button>
+            <button class="button" id="share" type="button">Share image</button>
+          </div>
         </div>
-        <ul class="graves" id="graves" role="list"></ul>
-        <h3 class="healthy-title" id="healthy-title">Alive, with nothing to report</h3>
-        <ul class="footstones" id="footstones" role="list"></ul>
+        <div class="ground">
+          <div>
+            <div class="words">
+              <h1 id="summary" tabindex="-1"></h1>
+              <p class="problem" id="yard-problem" role="alert"></p>
+              <p class="progress" id="progress"></p>
+            </div>
+            <div class="filters" id="filters" role="group" aria-label="Show packages by status"></div>
+            <ul class="plots" id="plots" role="list" aria-label="Packages. Arrow keys move between stones."></ul>
+          </div>
+          <aside class="detail" id="detail" aria-label="Chosen package">
+            <div id="detail-content" hidden>
+              <p class="visually-hidden" id="chosen" role="status"></p>
+              <div class="detail-bar">
+                <button class="link-button" id="previous" type="button">Previous</button>
+                <span id="position"></span>
+                <button class="link-button" id="next" type="button">Next</button>
+                <button class="link-button" id="close-sheet" type="button" autofocus>Close</button>
+              </div>
+              <div id="detail-stone"></div>
+            </div>
+          </aside>
+        </div>
       </section>
+    </main>
 
-      <section class="rules" id="rules" aria-labelledby="rules-title">
-        <h2 id="rules-title">How a verdict is reached</h2>
+    <footer>
+      <p>
+        <button class="link-button" type="button" data-rules>How a verdict is reached</button>
+        <a href="https://github.com/yatinannam/node-mortem">Source code</a>
+      </p>
+      <p>
+        Data from <a href="https://deps.dev">deps.dev</a>, <a href="https://www.npmjs.com">npm</a>,
+        <a href="https://osv.dev">OSV</a> and <a href="https://github.com">GitHub</a>. Replacements are chosen by hand.
+      </p>
+    </footer>
+
+    <dialog class="sheet" id="sheet" aria-label="Chosen package"></dialog>
+
+    <dialog class="rules" id="rules" aria-labelledby="rules-title">
+      <h2 id="rules-title">How a verdict is reached</h2>
         <dl>
-          <div id="rule-dead">
+          <div>
             <dt data-stone="dead">Dead</dt>
             <dd>
               Deprecated on npm, retired by its maintainers, taken down or reported as malware, or archived on GitHub
               with no release for a year.
             </dd>
           </div>
-          <div id="rule-dying">
+          <div>
             <dt data-stone="dying">Dying</dt>
             <dd>No release for two years, and the latest version has known vulnerabilities.</dd>
           </div>
-          <div id="rule-zombie">
+          <div>
             <dt data-stone="zombie">Zombie</dt>
             <dd>
               No release for two years, and no known vulnerabilities found. Small packages are often finished, not
               abandoned, so read this as a prompt to look, not a reason to leave.
             </dd>
           </div>
-          <div id="rule-alive">
+          <div>
             <dt data-stone="alive">Alive</dt>
             <dd>Everything else.</dd>
           </div>
-          <div id="rule-unmarked">
+          <div>
             <dt data-stone="unmarked">Unmarked</dt>
             <dd>Not on the public npm registry, or the lookup failed.</dd>
           </div>
@@ -129,16 +168,8 @@
           Only the packages named in the file are checked, not the packages those depend on. GitHub answers 60 lookups
           an hour, so a large file can leave some archive checks undone. The stone says so when that happens.
         </p>
-      </section>
-    </main>
-
-    <footer>
-      <p>
-        Data from <a href="https://deps.dev">deps.dev</a>, <a href="https://www.npmjs.com">npm</a>,
-        <a href="https://osv.dev">OSV</a> and <a href="https://github.com">GitHub</a>. Replacements are chosen by hand.
-        <a href="https://github.com/yatinannam/node-mortem">Source code</a>
-      </p>
-    </footer>
+      <button class="button" id="rules-close" type="button">Close</button>
+    </dialog>
 
     <dialog id="share-dialog" aria-labelledby="share-title">
       <h2 id="share-title">Your share image</h2>

@@ -1,7 +1,7 @@
 import { breakable, el, externalLink, svg } from './dom.ts';
 import { ago, compact, type Note } from './epitaph.ts';
 import { caps, silhouette } from './shapes.ts';
-import { isHealthy, statusNames, years, type Grave } from './summary.ts';
+import { statusNames, years, type Grave } from './summary.ts';
 import type { Option, Source, Status } from './types.ts';
 
 export const capImage = (status: Status): SVGSVGElement => {
@@ -46,7 +46,7 @@ function released(date: string, now: Date): (Node | string)[] {
   return [el('time', { datetime: date }, monthAndYear.format(new Date(date))), `, ${ago(date, now)}`];
 }
 
-export function renderStone({ facts, verdict, epitaph, use }: Grave, now: Date): HTMLLIElement {
+export function renderStone({ facts, verdict, epitaph, use }: Grave, now: Date): HTMLElement {
   const { status } = verdict;
   const { cause, raise, notes } = epitaph;
   const isKnown = facts.record !== 'missing' && facts.record !== 'failed';
@@ -71,30 +71,13 @@ export function renderStone({ facts, verdict, epitaph, use }: Grave, now: Date):
     'div',
     { class: 'stone-body' },
     sides(),
-    el('h3', {}, isKnown ? externalLink(npmPage(facts.name)) : facts.name),
+    el('h2', {}, isKnown ? externalLink(npmPage(facts.name)) : facts.name),
     lifespan && el('p', { class: 'years' }, lifespan),
     el('p', { class: 'status' }, statusNames[status]),
     el('p', { class: cause.length > 110 ? 'cause cause-long' : 'cause' }, ...breakable(cause)),
     details.childElementCount > 0 && details,
     notes.length > 0 && el('ul', { class: 'notes', role: 'list' }, ...notes.map(noteItem)),
   );
-  const plot = el('div', { class: 'plot' }, el('div', { class: 'stone' }, capImage(status), body));
-  return el('li', { class: `grave grave-${status}`, tabindex: '-1' }, plot);
+  const plot = el('div', { class: 'soil' }, el('div', { class: 'stone' }, capImage(status), body));
+  return el('article', { class: `grave grave-${status}` }, plot);
 }
-
-/** A low marker for a package with nothing to report. */
-function renderFootstone({ facts }: Grave, now: Date): HTMLLIElement {
-  const { height, outline } = caps.alive;
-  const body = el(
-    'div',
-    { class: 'stone-body' },
-    sides(),
-    externalLink(npmPage(facts.name)),
-    facts.lastRelease && el('time', { datetime: facts.lastRelease }, ago(facts.lastRelease, now)),
-  );
-  const cap = svg(`0 0 300 ${height}`, 'stone-cap', { outline });
-  return el('li', { class: 'footstone', tabindex: '-1' }, el('div', { class: 'plot' }, el('div', { class: 'stone' }, cap, body)));
-}
-
-export const renderGrave = (grave: Grave, now: Date): HTMLLIElement =>
-  isHealthy(grave) ? renderFootstone(grave, now) : renderStone(grave, now);

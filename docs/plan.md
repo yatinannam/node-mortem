@@ -5,7 +5,7 @@
 **Architecture:** pure functions decide (parse, classify, epitaph). Thin API
 modules fetch. `inquest.ts` runs them in order. The page renders the result.
 
-**Stack:** Vite, TypeScript, Vitest. No runtime dependencies except fonts.
+**Stack:** Vite, TypeScript, Vitest. GSAP and Lenis for motion, self-hosted fonts.
 
 ## Modules
 
@@ -18,16 +18,23 @@ modules fetch. `inquest.ts` runs them in order. The page renders the result.
 | `src/classify.ts` | `classify(facts, now, records): Verdict`, `fullYears(...)` |
 | `src/epitaph.ts` | `epitaph(facts, verdict, now, records): Epitaph` |
 | `src/records.ts` | `records`: replacements, retirements and notes, written by hand |
-| `src/http.ts` | `getJson`, `mapLimit`, `startClock` |
+| `src/source.ts` | `parseRepoLink(text)`, `rawUrl(place)`, `shortLink(place)` |
+| `src/http.ts` | `getJson`, `getText`, `mapLimit`, `startClock` |
 | `src/api/*.ts` | One file per service |
-| `src/inquest.ts` | `holdInquest(dependencies, now, watcher): Promise<Facts[]>` |
+| `src/inquest.ts` | `holdInquest(dependencies, now, watcher, cancelled?): Promise<Facts[]>` |
 | `src/summary.ts` | `bury(...)`, counts, order, headline, years, which stones to share |
 | `src/shapes.ts`, `src/scenery.ts` | Line art |
-| `src/stone.ts` | `renderGrave(...)`: full stones and footstones |
-| `src/plan.ts` | `Plan`: progress, reveal and index |
+| `src/stone.ts` | `renderStone(...)`: one full headstone, `miniature(status)` |
+| `src/yard.ts` | `Yard`: progress, the small stones, keyboard |
+| `src/detail.ts` | `Detail`: the chosen headstone, beside the yard or in a sheet |
+| `src/files.ts` | `takeFiles(take, refuse)`: drop and choose |
+| `src/motion.ts` | Every use of GSAP and Lenis |
+| `src/sharing.ts` | Buttons that copy, share and download |
 | `src/todo.ts` | `toMarkdown(...)` |
 | `src/share.ts` | `drawShareImage(...)` |
-| `src/main.ts` | Page wiring |
+| `src/main.ts` | The two screens, history and page wiring |
+| `scripts/check-records.ts` | Checks the hand-written list against live data |
+| `scripts/report-check.sh` | Keeps one issue about the weekly check |
 
 ## Tasks
 
@@ -48,6 +55,14 @@ Version 1.1:
 - [x] 11. Accessibility findings
 - [x] 12. Plan, footstones, to-do list, file drop, new share image
 - [x] 13. Break the code on purpose and check that the tests notice
+
+Version 1.2:
+
+- [x] 14. GitHub links and an address for each repository
+- [x] 15. Weekly check of the replacement list
+- [x] 16. Two screens: one box to start, the yard with one headstone on show
+- [x] 17. Motion with GSAP and Lenis
+- [x] 18. Whole-page tests with replaced services, browser checks, review
 
 ## Inputs most likely to bite
 

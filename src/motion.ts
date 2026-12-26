@@ -1,0 +1,84 @@
+import { gsap } from 'gsap';
+import Lenis from 'lenis';
+import 'lenis/dist/lenis.css';
+
+/** Asked every time, because the setting can change while the page is open. */
+const isStill = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let scroller: Lenis | undefined;
+
+/**
+ * Smooth wheel scrolling. Touch, keyboard and the scroll bar stay as the system has them.
+ * `autoToggle` rests while the style sheet locks the page behind an open dialog.
+ */
+export function smoothScrolling(): void {
+  const set = () => {
+    scroller?.destroy();
+    scroller = isStill()
+      ? undefined
+      : new Lenis({ autoRaf: true, autoToggle: true, allowNestedScroll: true, lerp: 0.14 });
+  };
+  set();
+  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', set);
+}
+
+export function jumpTo(top: number): void {
+  scroller?.reset();
+  scrollTo({ top, behavior: 'instant' });
+}
+
+/** Scrolls only as far as needed. Ends a glide first, which would carry the page away again. */
+export function bringIntoView(element: Element): void {
+  scroller?.reset();
+  element.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+}
+
+/** One gust of wind through the willow. */
+export function gust(tree: SVGSVGElement): void {
+  const strands = tree.querySelectorAll('.strands');
+  if (isStill() || gsap.isTweening(strands)) return;
+  gsap.to(strands, {
+    keyframes: { skewX: [0, 2.6, -1.6, 0.9, -0.4, 0], ease: 'none', easeEach: 'sine.inOut' },
+    transformOrigin: '50% 0%',
+    duration: 6,
+    stagger: 0.12,
+  });
+}
+
+/** The large stone goes into the ground, then `next` runs. Out of reach at once, so no press counts twice. */
+export function sink(slab: HTMLElement, next: () => void): void {
+  slab.inert = true;
+  if (isStill()) return next();
+  gsap.to(slab, { yPercent: 102, duration: 0.38, ease: 'power2.in', overwrite: true, onComplete: next });
+}
+
+/** Comes back from wherever it is, also from halfway down. Then `next` of `sink` never runs. */
+export function surface(slab: HTMLElement): void {
+  slab.inert = false;
+  const duration = isStill() ? 0 : 0.5;
+  gsap.to(slab, { yPercent: 0, duration, ease: 'power3.out', overwrite: true, clearProps: 'transform' });
+}
+
+/** The stones in view come up: the living first, the dead last. Nobody waits for the ones further down. */
+export function raiseAll(allLiving: Element[], allDead: Element[]): void {
+  if (isStill()) return;
+  const isInView = (stone: Element) => stone.getBoundingClientRect().top < innerHeight;
+  const living = allLiving.filter(isInView);
+  const dead = allDead.filter(isInView);
+  const each = Math.min(0.03, 0.6 / (living.length + dead.length));
+  const rise = { yPercent: 105, duration: 0.45, ease: 'power3.out', stagger: each, clearProps: 'transform' };
+  const story = gsap.timeline();
+  if (living.length) story.from(living, rise);
+  if (dead.length) story.from(dead, rise, living.length ? '-=0.2' : 0);
+}
+
+let lastRise = 0;
+
+/** The chosen headstone comes up. Someone stepping through quickly gets every stone at once instead. */
+export function raiseOne(stone: Element): void {
+  const now = performance.now();
+  const isHurried = now - lastRise < 450;
+  lastRise = now;
+  if (isStill() || isHurried) return;
+  gsap.from(stone, { yPercent: 100, duration: 0.42, ease: 'expo.out', clearProps: 'transform' });
+}
